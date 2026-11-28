@@ -374,9 +374,17 @@ class SellerModuleService extends MedusaService({
     token: string,
     @MedusaContext() sharedContext: Context = {},
   ): Promise<MemberInviteDTO> {
+    const secret = this.options_.jwt_secret
+    if (!secret) {
+      throw new MedusaError(
+        MedusaError.Types.INVALID_DATA,
+        "JWT secret is not configured for member invites"
+      )
+    }
+
     let decoded: JwtPayload
     try {
-      decoded = jwt.verify(token, this.options_.jwt_secret, {
+      decoded = jwt.verify(token, secret, {
         complete: true,
       }) as JwtPayload
     } catch {
