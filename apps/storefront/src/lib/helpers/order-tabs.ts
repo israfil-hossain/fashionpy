@@ -74,7 +74,10 @@ export const matchesOrderTab = (
     case "exchanged":
       return exchanged
     case "refunded":
-      return refunded || stage?.status?.toLowerCase().includes("refund") === true
+      return (
+        !cancelled &&
+        (refunded || stage?.status?.toLowerCase().includes("refund") === true)
+      )
     case "cancelled":
       return cancelled
   }
