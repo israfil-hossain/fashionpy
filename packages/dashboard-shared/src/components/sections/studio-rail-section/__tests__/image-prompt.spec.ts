@@ -13,24 +13,23 @@ describe("STUDIO_RAIL_IMAGE_PROMPTS", () => {
       "back",
     ])
     expect(STUDIO_RAIL_IMAGE_PROMPTS.map(item => item.title)).toEqual([
-      "85-degree side image",
+      "90-degree side image",
       "Front image",
       "Back image",
     ])
   })
 
-  test("each prompt asks for exactly one transparent PNG", () => {
+  test("each prompt asks for exactly one white-background image", () => {
     for (const item of STUDIO_RAIL_IMAGE_PROMPTS) {
       expect(item.prompt).toContain("exactly one image")
-      expect(item.prompt).toContain("alpha = 0")
-      expect(item.prompt).not.toContain("checkerboard")
-      expect(item.prompt).not.toContain("white")
-      expect(item.prompt).not.toContain("#FFFFFF")
+      expect(item.prompt).toContain("#FFFFFF")
+      expect(item.prompt).not.toContain("transparent")
+      expect(item.prompt).not.toContain("alpha = 0")
     }
   })
 
-  test("side prompt uses 85 degrees", () => {
-    expect(STUDIO_RAIL_IMAGE_PROMPTS[0].prompt).toContain("85 degrees")
+  test("side prompt uses 90 degrees", () => {
+    expect(STUDIO_RAIL_IMAGE_PROMPTS[0].prompt).toContain("90 degrees")
   })
 
   test("all prompts require a straight metal rod and wooden hanger", () => {
@@ -51,6 +50,6 @@ describe("STUDIO_RAIL_PROMPT_STEPS", () => {
       "Assign",
       "Check",
     ])
-    expect(STUDIO_RAIL_PROMPT_STEPS[0].body).toContain("separate transparent PNG files")
+    expect(STUDIO_RAIL_PROMPT_STEPS[0].body).toContain("separate images with a solid white background")
   })
 })

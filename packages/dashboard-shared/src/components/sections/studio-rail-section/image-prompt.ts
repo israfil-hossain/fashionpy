@@ -1,7 +1,7 @@
 const COMMON_RULES = `Rules for the single image:
 - Output exactly one image containing one single view.
-- Square (1:1) PNG, 1024x1024 or larger, with an alpha channel. Every pixel outside the garment and hanger is empty and fully transparent (alpha = 0).
-- Only the garment and its hanger are visible. Nothing is behind them.
+- Square (1:1) image, 1024x1024 or larger, with a solid pure white (#FFFFFF) background. No alpha channel, no transparency, no checkerboard.
+- Only the garment and its hanger are visible against the white background. Nothing else is behind them.
 - The garment fills about 80% of the frame height with even margins.
 - Keep the exact colors, print, embroidery and design of the reference garment. Realistic fabric texture, soft even studio light, sharp edges.
 - Keep the whole garment uncropped and unchanged.`
@@ -9,10 +9,10 @@ const COMMON_RULES = `Rules for the single image:
 export const STUDIO_RAIL_IMAGE_PROMPTS = [
   {
     key: "side",
-    title: "85-degree side image",
+    title: "90-degree side image",
     prompt: `Create one standard Studio Rail hanging image of the garment in the reference photo.
 
-View: exactly 85 degrees from straight-on, so the side of the garment is visible with a small part of the front. The garment hangs naturally with a relaxed drape.
+View: exactly 90 degrees from straight-on - a true side profile with no part of the front visible. The garment hangs naturally with a relaxed drape.
 
 Hardware: a plain wooden hanger with a straight top edge and a thin metal rod rising perfectly vertically from its center to the very top of the image. The rod is a straight line - no curved hook, no loop, no bend.
 
@@ -46,12 +46,12 @@ export const STUDIO_RAIL_PROMPT_STEPS = [
   {
     title: "Generate",
     body:
-      "Use the 85-degree, front and back prompts one at a time with the product photo. Generate three separate transparent PNG files - never one image containing all three views.",
+      "Use the 90-degree, front and back prompts one at a time with the product photo. Generate three separate images with a solid white background - never one image containing all three views.",
   },
   {
     title: "Download",
     body:
-      "Open each PNG in an image editor. A checkerboard shown by the editor is a normal transparency preview; a checkerboard saved inside the file is not. Place the image on a white page - if the grid stays visible or the background is white or solid, regenerate that image.",
+      "Open each image in an image editor. Confirm the background is solid pure white (#FFFFFF) with no transparency, checkerboard or other colors. If it is not, regenerate that image.",
   },
   {
     title: "Upload",
@@ -60,11 +60,11 @@ export const STUDIO_RAIL_PROMPT_STEPS = [
   {
     title: "Assign",
     body:
-      "Turn on Show in studio rail, then select: thumbnail = 85-degree side, front image = front, back image = back. Click Save.",
+      "Turn on Show in studio rail, then select: thumbnail = 90-degree side, front image = front, back image = back. Click Save.",
   },
   {
     title: "Check",
     body:
-      "Open the storefront studio rail on desktop and mobile to confirm the rod is straight, the background is gone and the garment hangs on the steel bar.",
+      "Open the storefront studio rail on desktop and mobile to confirm the rod is straight, the background is solid white and the garment hangs on the steel bar.",
   },
 ]
