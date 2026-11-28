@@ -214,8 +214,10 @@ declare module "@mercurjs/dashboard-sdk" {
     "settings/chatbot": true
     "settings/commissions": true
     "settings/courier": true
+    "settings/email": true
     "settings/locations": true
     "settings/marketplace": true
+    "settings/mcp": true
     "settings/offer-conditions": true
     "settings/product-tags": true
     "settings/product-types": true
@@ -347,7 +349,7 @@ declare module "@mercurjs/dashboard-sdk" {
     }
     "product": {
       formZones: "create"
-      formTabs: { "create": "attributes" | "details" | "organize" | "variants" }
+      formTabs: { "create": "attributes" | "customization" | "details" | "organize" | "variants" }
       formFieldIds: "attributes" | "category_id" | "collection_id" | "description" | "discountable" | "globally_available" | "handle" | "media" | "seller_ids" | "sku" | "subtitle" | "tags" | "title" | "type_id"
       displayZones: "general" | "media" | "organize" | "request" | "variants"
       displayFieldIds: "description" | "discountable" | "handle" | "status" | "subtitle" | "title"

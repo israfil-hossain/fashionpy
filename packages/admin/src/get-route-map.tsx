@@ -1639,6 +1639,15 @@ export function getRouteMap({
                 lazy: () => import("./pages/settings/email"),
               },
               {
+                path: "mcp",
+                errorElement: <ErrorBoundary />,
+                handle: {
+                  breadcrumb: () => t("mcp.domain", "MCP"),
+                  permissions: "api_keys:view",
+                },
+                lazy: () => import("./pages/settings/mcp"),
+              },
+              {
                 path: "commissions",
                 errorElement: <ErrorBoundary />,
                 element: <Outlet />,

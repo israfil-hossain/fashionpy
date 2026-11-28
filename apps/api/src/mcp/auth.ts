@@ -1,4 +1,4 @@
-import jwt from "jsonwebtoken"
+import jwt, { type JwtPayload } from "jsonwebtoken"
 
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { MedusaContainer } from "@medusajs/framework/types"
@@ -11,6 +11,11 @@ export type McpIdentity = {
   token: string
   scopes: string[]
 }
+
+const MCP_PANEL_CLAIM = "mcp_panel"
+const ADMIN_SCOPES = ["products:read", "products:write", "admin:review"]
+const SELLER_SCOPES = ["products:read", "products:write"]
+export const PANEL_TOKEN_TTL_SECONDS = 3600
 
 type GoogleTokenInfo = {
   email?: string
@@ -60,6 +65,9 @@ const verifyGoogleToken = async (token: string): Promise<GoogleTokenInfo> => {
 const mintToken = (identity: {
   actorId: string
   actorType: "user" | "member"
+  email?: string
+  sellerId?: string
+  panel?: boolean
 }) => {
   const now = Math.floor(Date.now() / 1000)
 
@@ -70,11 +78,151 @@ const mintToken = (identity: {
       auth_identity_id: `mcp_${identity.actorId}`,
       auth_provider: "google",
       app_metadata: {},
+      ...(identity.panel ? { [MCP_PANEL_CLAIM]: true } : {}),
+      ...(identity.email ? { email: identity.email } : {}),
+      ...(identity.sellerId ? { seller_id: identity.sellerId } : {}),
       iat: now,
-      exp: now + 3600,
+      exp: now + PANEL_TOKEN_TTL_SECONDS,
     },
     process.env.JWT_SECRET || "supersecret"
   )
+}
+
+export const verifyPanelMcpToken = (token: string): McpIdentity | null => {
+  try {
+    const claims = jwt.verify(
+      token,
+      process.env.JWT_SECRET || "supersecret"
+    ) as JwtPayload
+
+    if (claims[MCP_PANEL_CLAIM] !== true) {
+      return null
+    }
+
+    const actorType =
+      claims.actor_type === "user"
+        ? "user"
+        : claims.actor_type === "member"
+        ? "member"
+        : null
+
+    if (
+      !actorType ||
+      typeof claims.actor_id !== "string" ||
+      typeof claims.email !== "string"
+    ) {
+      return null
+    }
+
+    return {
+      actorId: claims.actor_id,
+      actorType,
+      email: claims.email,
+      sellerId:
+        typeof claims.seller_id === "string" ? claims.seller_id : undefined,
+      token,
+      scopes: actorType === "user" ? ADMIN_SCOPES : SELLER_SCOPES,
+    }
+  } catch {
+    return null
+  }
+}
+
+export const resolvePanelSessionIdentity = async (
+  container: MedusaContainer,
+  authorization: string | undefined,
+  sellerIdHeader?: string
+): Promise<McpIdentity> => {
+  if (!authorization?.startsWith("Bearer ")) {
+    throw new Error("Missing bearer token")
+  }
+
+  const presented = authorization.slice(7)
+
+  let claims: JwtPayload
+  try {
+    claims = jwt.verify(
+      presented,
+      process.env.JWT_SECRET || "supersecret"
+    ) as JwtPayload
+  } catch {
+    throw new Error("Invalid or expired panel session")
+  }
+
+  if (claims[MCP_PANEL_CLAIM] === true) {
+    throw new Error("A panel session token cannot be exchanged again")
+  }
+
+  const actorId = claims.actor_id
+  const actorType = claims.actor_type
+
+  if (
+    typeof actorId !== "string" ||
+    (actorType !== "user" && actorType !== "member")
+  ) {
+    throw new Error("Only admin and seller panel sessions can create MCP connections")
+  }
+
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  let email: string
+  let sellerId: string | undefined
+
+  if (actorType === "user") {
+    const { data } = await query.graph({
+      entity: "user",
+      fields: ["id", "email"],
+      filters: { id: actorId },
+    })
+    const user = data[0] as { email?: string } | undefined
+
+    if (!user?.email) {
+      throw new Error("Admin user no longer exists")
+    }
+
+    email = user.email
+  } else {
+    const { data } = await query.graph({
+      entity: "member",
+      fields: ["id", "email"],
+      filters: { id: actorId },
+    })
+    const member = data[0] as { email?: string } | undefined
+
+    if (!member?.email) {
+      throw new Error("Seller member no longer exists")
+    }
+
+    email = member.email
+
+    const { data: memberships } = await query.graph({
+      entity: "seller_member",
+      fields: ["seller_id"],
+      filters: { member_id: actorId },
+    })
+
+    const sellerIds = memberships
+      .map((item) => (item as { seller_id?: string }).seller_id)
+      .filter((id): id is string => Boolean(id))
+
+    if (sellerIdHeader && !sellerIds.includes(sellerIdHeader)) {
+      throw new Error("You are not a member of this seller")
+    }
+
+    sellerId = sellerIdHeader ?? sellerIds[0]
+
+    if (!sellerId) {
+      throw new Error("This member is not linked to a seller")
+    }
+  }
+
+  return {
+    actorId,
+    actorType,
+    email,
+    sellerId,
+    token: mintToken({ actorId, actorType, email, sellerId, panel: true }),
+    scopes: actorType === "user" ? ADMIN_SCOPES : SELLER_SCOPES,
+  }
 }
 
 export const resolveLocalIdentity = (): McpIdentity => {
@@ -94,10 +242,8 @@ export const resolveLocalIdentity = (): McpIdentity => {
     actorType,
     email: process.env.MCP_ACTOR_EMAIL || "local",
     sellerId: process.env.MCP_SELLER_ID,
-    token: mintToken({ actorId, actorType }),
-    scopes: admin
-      ? ["products:read", "products:write", "admin:review"]
-      : ["products:read", "products:write"],
+      token: mintToken({ actorId, actorType }),
+      scopes: admin ? ADMIN_SCOPES : SELLER_SCOPES,
   }
 }
 
@@ -110,6 +256,12 @@ export const resolveMcpIdentity = async (
   }
 
   const presented = authorization.slice(7)
+
+  const panelIdentity = verifyPanelMcpToken(presented)
+  if (panelIdentity) {
+    return panelIdentity
+  }
+
   const devEmail = process.env.MCP_DEV_EMAIL
   const info =
     devEmail && presented === process.env.MCP_DEV_TOKEN
@@ -137,7 +289,7 @@ export const resolveMcpIdentity = async (
       actorType: "user",
       email,
       token: mintToken({ actorId: adminUser.id, actorType: "user" }),
-      scopes: ["products:read", "products:write", "admin:review"],
+      scopes: ADMIN_SCOPES,
     }
   }
 
@@ -173,6 +325,6 @@ export const resolveMcpIdentity = async (
     email,
     sellerId,
     token: mintToken({ actorId: member.id, actorType: "member" }),
-    scopes: ["products:read", "products:write"],
+    scopes: SELLER_SCOPES,
   }
 }

@@ -4,6 +4,32 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — MCP setup screens in admin + vendor (2026-11-28), `main`
+
+The commerce MCP from `8c89f9d66` had no dashboard surface at all. Added a
+read-only **Settings → MCP** page to both panels (`/settings/mcp`) with the
+server endpoint, a one-hour connection token generated from the current panel
+session, the role's tool list and a copyable client config. Backend: new
+`POST /mcp/token` verifies the panel JWT (admin user or seller member +
+`x-seller-id`), mints a token marked `mcp_panel`, and returns advertised tools
+from a new `MCP_TOOL_CATALOG` shared with tool registration; `resolveMcpIdentity`
+accepts those tokens alongside Google/dev tokens. Added CORS for `/mcp*` using
+the existing vendor CORS middleware (without it the dashboards' fetches were
+blocked). `MCP_PUBLIC_URL` is now documented and set in the prod env template;
+`GET /mcp` and the token response share one URL helper.
+
+- Evidence: admin (`:7001/dashboard`) and vendor (`:7002/seller`) pages verified
+  in Playwright with real admin/member sessions — 4 admin tools and 8 seller
+  tools, token embedded in the client config, zero console errors; live API
+  probes confirmed both minted tokens work at `POST /mcp` (`tools/list`,
+  `whoami`); vitest 16/16 (auth, tool catalog, token route, orders tabs); lint 0;
+  admin + vendor + storefront builds pass. Repo-wide build still hits the known
+  unrelated `packages/core/src/modules/seller/service.ts` error. The existing
+  HTTP MCP spec still cannot reach app-level `/mcp` routes in the integration
+  runner (it loads core plugin routes only), so route behaviour is covered by
+  unit + live checks instead. Admin i18n parity test still has the known
+  pre-existing `sellers.*` failures; no new key gaps.
+
 ## Session — My Orders tabs fix (2026-11-28), `main`
 
 The `/{locale}/user/orders` tab bar rendered but selecting a tab only rewrote

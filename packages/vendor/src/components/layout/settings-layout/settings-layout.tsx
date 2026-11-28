@@ -96,6 +96,10 @@ const useSettingRoutes = (): INavItem[] => {
         to: "/settings/courier",
       },
       {
+        label: t("mcp.domain"),
+        to: "/settings/mcp",
+      },
+      {
         label: t("productTypes.domain"),
         to: "/settings/product-types",
       },

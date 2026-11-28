@@ -160,6 +160,10 @@ const useDeveloperRoutes = (): INavItem[] => {
         label: t("apiKeyManagement.domain.secret"),
         to: "/settings/secret-api-keys",
       },
+      {
+        label: t("mcp.domain"),
+        to: "/settings/mcp",
+      },
     ],
     [t],
   );

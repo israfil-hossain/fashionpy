@@ -4600,6 +4600,25 @@
     "undo": "Undo",
     "redo": "Redo"
   },
+  "mcp": {
+    "domain": "MCP",
+    "subtitle": "Connect the FashionPy commerce MCP server to an AI assistant. The token below is generated from your current session and is valid for one hour.",
+    "refresh": "Regenerate token",
+    "endpoint": "Server endpoint",
+    "copy": "Copy",
+    "token": "Connection token",
+    "show": "Show",
+    "hide": "Hide",
+    "expires": "Expires in {{minutes}} minutes. Regenerate after it expires.",
+    "tokenHint": "Generate a token to connect this server to your AI client.",
+    "tools": "Available tools",
+    "clientConfig": "Client configuration",
+    "copyConfig": "Copy configuration",
+    "loading": "Generating connection token…",
+    "error": "Could not generate a connection token. Try regenerating it.",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Could not copy to clipboard"
+  },
   "courier": {
     "domain": "Courier",
     "hint": "Prepaid orders ship with your own courier account. COD orders are always booked on the platform account so cash collection and commission run automatically.",

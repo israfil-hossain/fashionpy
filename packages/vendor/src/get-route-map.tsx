@@ -1663,6 +1663,21 @@ export function getRouteMap({
                 ],
               },
               {
+                path: "mcp",
+                errorElement: <ErrorBoundary />,
+                element: <Outlet />,
+                handle: {
+                  breadcrumb: () => t("mcp.domain", "MCP"),
+                  permissions: "store:view",
+                },
+                children: [
+                  {
+                    path: "",
+                    lazy: () => import("./pages/settings/mcp"),
+                  },
+                ],
+              },
+              {
                 path: "product-types",
                 errorElement: <ErrorBoundary />,
                 element: <Outlet />,

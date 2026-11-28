@@ -2,6 +2,82 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
   "properties": {
+    "mcp": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "refresh": {
+          "type": "string"
+        },
+        "endpoint": {
+          "type": "string"
+        },
+        "copy": {
+          "type": "string"
+        },
+        "token": {
+          "type": "string"
+        },
+        "show": {
+          "type": "string"
+        },
+        "hide": {
+          "type": "string"
+        },
+        "expires": {
+          "type": "string"
+        },
+        "tokenHint": {
+          "type": "string"
+        },
+        "tools": {
+          "type": "string"
+        },
+        "clientConfig": {
+          "type": "string"
+        },
+        "copyConfig": {
+          "type": "string"
+        },
+        "loading": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "copied": {
+          "type": "string"
+        },
+        "copyFailed": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "subtitle",
+        "refresh",
+        "endpoint",
+        "copy",
+        "token",
+        "show",
+        "hide",
+        "expires",
+        "tokenHint",
+        "tools",
+        "clientConfig",
+        "copyConfig",
+        "loading",
+        "error",
+        "copied",
+        "copyFailed"
+      ],
+      "additionalProperties": false
+    },
     "general": {
       "type": "object",
       "properties": {

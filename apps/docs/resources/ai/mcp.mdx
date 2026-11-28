@@ -148,11 +148,12 @@ Use it when you need to look up API references, understand how a module works, f
 FashionPy also exposes a **commerce MCP server** at `https://<your-api-host>/mcp`. Sellers and admins can connect it to ChatGPT, Claude, Gemini or Grok and create/update products with natural language. Every product created through MCP is submitted as `proposed` and must be verified by an admin before it is published.
 
 - **Auth:** Google Workspace account linked to a FashionPy seller member or admin user. The endpoint returns OAuth protected-resource metadata and requires a verified Google ID token as a bearer token.
+- **From the dashboards:** open **Settings → MCP** in the admin or seller panel. The page generates a one-hour connection token from your current panel session and shows the endpoint, your role's tools and a ready-to-paste client config. `POST /mcp/token` also returns the same data if you want to fetch it yourself: send the panel's `Authorization` header, plus `x-seller-id` for seller accounts.
 - **Seller tools:** `list_categories`, `list_shipping_profiles`, `list_stock_locations`, `draft_product_from_source`, `create_product`, `update_product`, `create_offer`.
 - **Admin tools:** `list_pending_products`, `confirm_product` (requires `confirm: true`), `reject_product`. These are never advertised to seller tokens.
 - **Local stdio:** `MCP_ACTOR_ID=<user-or-member-id> MCP_ACTOR_TYPE=user|member bun apps/api/src/scripts/mcp-stdio.ts`.
 
-Set `MCP_GOOGLE_WORKSPACE_DOMAIN` to restrict sign-in to your Workspace, `MCP_PUBLIC_URL` to the public API origin, and `MCP_ALLOWED_ORIGINS` to a comma-separated origin allowlist.
+Set `MCP_GOOGLE_WORKSPACE_DOMAIN` to restrict sign-in to your Workspace, `MCP_PUBLIC_URL` to the public API origin (advertised by `GET /mcp` and the panel screens), and `MCP_ALLOWED_ORIGINS` to a comma-separated origin allowlist. Panel-generated tokens are short-lived; regenerate them from the dashboard when they expire.
 
 ---
 

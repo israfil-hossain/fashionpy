@@ -32,6 +32,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | Permission[]> = {
   "/settings/users": "members:view",
   "/settings/locations": "stock_locations:view",
   "/settings/courier": "courier_accounts:view",
+  "/settings/mcp": "store:view",
   "/settings/product-tags": "product_tags:view",
   "/settings/product-types": "product_types:view",
   "/settings/return-reasons": "return_reasons:view",

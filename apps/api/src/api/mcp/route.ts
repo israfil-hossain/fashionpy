@@ -5,10 +5,9 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 
 import { resolveMcpIdentity } from "../../mcp/auth"
 import { createMcpServer } from "../../mcp/server"
+import { getMcpResourceUrl } from "../../mcp/url"
 
-const baseUrl =
-  process.env.MCP_PUBLIC_URL || process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
-const resourceUrl = `${baseUrl.replace(/\/$/, "")}/mcp`
+const resourceUrl = getMcpResourceUrl()
 const authorizationServer = "https://accounts.google.com"
 
 const checkOrigin = (req: MedusaRequest, res: MedusaResponse) => {

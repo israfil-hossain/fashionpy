@@ -6,6 +6,68 @@ import type { McpIdentity } from "./auth"
 
 const API_URL = process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
 
+export const MCP_TOOL_CATALOG = {
+  whoami: {
+    role: "common",
+    description:
+      "Show the FashionPy identity and permissions used by this MCP connection.",
+  },
+  list_categories: {
+    role: "seller",
+    description: "List product categories available to this seller.",
+  },
+  list_shipping_profiles: {
+    role: "seller",
+    description: "List shipping profiles used when creating offers.",
+  },
+  list_stock_locations: {
+    role: "seller",
+    description: "List the seller's stock locations for offer inventory.",
+  },
+  draft_product_from_source: {
+    role: "seller",
+    description:
+      "Generate a FashionPy product draft from a source URL or image URLs. Does not publish anything.",
+  },
+  create_product: {
+    role: "seller",
+    description:
+      "Create a seller product. FashionPy always submits it as 'proposed' so an admin can verify it before publishing.",
+  },
+  update_product: {
+    role: "seller",
+    description: "Update a seller product. Changes are queued for admin review.",
+  },
+  create_offer: {
+    role: "seller",
+    description:
+      "Add a price and stock to an existing product variant. Requires a shipping profile and stock location id from the list tools.",
+  },
+  list_pending_products: {
+    role: "admin",
+    description: "List products submitted by sellers and awaiting verification.",
+  },
+  confirm_product: {
+    role: "admin",
+    description:
+      "Approve a proposed product and publish it. Requires confirm to be literally true.",
+  },
+  reject_product: {
+    role: "admin",
+    description: "Reject a proposed product with a message for the seller.",
+  },
+} as const
+
+export const listToolsForActor = (actorType: "user" | "member") =>
+  Object.entries(MCP_TOOL_CATALOG)
+    .filter(
+      ([, tool]) =>
+        tool.role === "common" ||
+        (actorType === "member" && tool.role === "seller") ||
+        (actorType === "user" && tool.role === "admin")
+    )
+    .map(([name, tool]) => ({ name, description: tool.description }))
+
 type ApiResult = Record<string, unknown>
 
 const callApi = async (
@@ -62,7 +124,7 @@ export const registerCommonTools = (
   server.registerTool(
     "whoami",
     {
-      description: "Show the FashionPy identity and permissions used by this MCP connection.",
+      description: MCP_TOOL_CATALOG.whoami.description,
       inputSchema: {},
     },
     async () =>
@@ -82,7 +144,7 @@ export const registerSellerTools = (
   server.registerTool(
     "list_categories",
     {
-      description: "List product categories available to this seller.",
+      description: MCP_TOOL_CATALOG.list_categories.description,
       inputSchema: {},
     },
     async () => {
@@ -99,7 +161,7 @@ export const registerSellerTools = (
   server.registerTool(
     "list_shipping_profiles",
     {
-      description: "List shipping profiles used when creating offers.",
+      description: MCP_TOOL_CATALOG.list_shipping_profiles.description,
       inputSchema: {},
     },
     async () => {
@@ -116,7 +178,7 @@ export const registerSellerTools = (
   server.registerTool(
     "list_stock_locations",
     {
-      description: "List the seller's stock locations for offer inventory.",
+      description: MCP_TOOL_CATALOG.list_stock_locations.description,
       inputSchema: {},
     },
     async () => {
@@ -133,8 +195,7 @@ export const registerSellerTools = (
   server.registerTool(
     "draft_product_from_source",
     {
-      description:
-        "Generate a FashionPy product draft from a source URL or image URLs. Does not publish anything.",
+      description: MCP_TOOL_CATALOG.draft_product_from_source.description,
       inputSchema: {
         source_url: z.string().url().optional(),
         image_urls: z.array(z.string().url()).max(5).optional(),
@@ -165,8 +226,7 @@ export const registerSellerTools = (
   server.registerTool(
     "create_product",
     {
-      description:
-        "Create a seller product. FashionPy always submits it as 'proposed' so an admin can verify it before publishing.",
+      description: MCP_TOOL_CATALOG.create_product.description,
       inputSchema: {
         title: z.string().min(1),
         description: z.string().optional(),
@@ -198,7 +258,7 @@ export const registerSellerTools = (
   server.registerTool(
     "update_product",
     {
-      description: "Update a seller product. Changes are queued for admin review.",
+      description: MCP_TOOL_CATALOG.update_product.description,
       inputSchema: {
         product_id: z.string().min(1),
         title: z.string().optional(),
@@ -226,8 +286,7 @@ export const registerSellerTools = (
   server.registerTool(
     "create_offer",
     {
-      description:
-        "Add a price and stock to an existing product variant. Requires a shipping profile and stock location id from the list tools.",
+      description: MCP_TOOL_CATALOG.create_offer.description,
       inputSchema: {
         sku: z.string().min(1),
         variant_id: z.string().min(1),
@@ -274,7 +333,7 @@ export const registerAdminTools = (
   server.registerTool(
     "list_pending_products",
     {
-      description: "List products submitted by sellers and awaiting verification.",
+      description: MCP_TOOL_CATALOG.list_pending_products.description,
       inputSchema: {},
     },
     async () => {
@@ -291,8 +350,7 @@ export const registerAdminTools = (
   server.registerTool(
     "confirm_product",
     {
-      description:
-        "Approve a proposed product and publish it. Requires confirm to be literally true.",
+      description: MCP_TOOL_CATALOG.confirm_product.description,
       inputSchema: {
         product_id: z.string().min(1),
         confirm: z.literal(true),
@@ -318,7 +376,7 @@ export const registerAdminTools = (
   server.registerTool(
     "reject_product",
     {
-      description: "Reject a proposed product with a message for the seller.",
+      description: MCP_TOOL_CATALOG.reject_product.description,
       inputSchema: {
         product_id: z.string().min(1),
         message: z.string().min(1),

@@ -51,6 +51,7 @@ export const ROUTE_PERMISSIONS: Record<string, Permission | Permission[]> = {
   "/settings/tax-regions": "tax_regions:view",
   "/settings/publishable-api-keys": "api_keys:view",
   "/settings/secret-api-keys": "api_keys:view",
+  "/settings/mcp": "api_keys:view",
 }
 
 export const getRoutePermission = (
