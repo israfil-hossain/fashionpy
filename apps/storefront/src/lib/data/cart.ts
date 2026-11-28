@@ -18,7 +18,17 @@ import {
 } from './cookies';
 import { getRegion } from './regions';
 
-export async function retrieveCart(cartId?: string) {
+const CART_FIELDS =
+  '*items,*region, *items.product, *items.variant, *items.variant.options,' +
+  '*items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name, *items.offer, *items.offer.seller';
+
+// getOrSetCart only needs enough of the cart to find the matching offer line
+// and repair its region / sales channel. The full cart is returned by the
+// line-item mutation, so avoid paying for the wide query twice per add.
+const CART_LOOKUP_FIELDS =
+  'id,region_id,sales_channel_id,items.id,items.quantity,items.metadata';
+
+export async function retrieveCart(cartId?: string, fields: string = CART_FIELDS) {
   const id = cartId || (await getCartId());
 
   if (!id) {
@@ -32,10 +42,7 @@ export async function retrieveCart(cartId?: string) {
   return await sdk.store.carts.$id
     .query({
       $id: id,
-      fields:
-        '*items,*region, *items.product, *items.variant, *items.variant.options,' +
-        '*items.thumbnail, *items.metadata, +items.total, *promotions, +shipping_methods.name, *items.offer, *items.offer.seller' +
-        '',
+      fields,
       fetchOptions: { headers, cache: 'no-cache' }
     })
     .then(({ cart }) => cart)
@@ -68,19 +75,25 @@ const resolveDefaultSalesChannelId = async (
 }
 
 export async function getOrSetCart(countryCode: string) {
-  const region = await getRegion(countryCode);
+  const [region, cartResult] = await Promise.all([
+    getRegion(countryCode),
+    retrieveCart(undefined, CART_LOOKUP_FIELDS)
+  ]);
 
   if (!region) {
     throw new Error(`Region not found for country code: ${countryCode}`);
   }
 
-  let cart = await retrieveCart();
+  let cart = cartResult;
 
   const headers = {
     ...(await getAuthHeaders())
   };
 
-  const salesChannelId = await resolveDefaultSalesChannelId(headers)
+  const needsSalesChannelId = !cart || !cart.sales_channel_id;
+  const salesChannelId = needsSalesChannelId
+    ? await resolveDefaultSalesChannelId(headers)
+    : undefined;
 
   if (!cart) {
     let cartResp;
@@ -167,7 +180,7 @@ export async function addToCart({
   quantity: number;
   countryCode: string;
   metadata?: Record<string, unknown>;
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; cart?: HttpTypes.StoreCart | null; error?: string }> {
   try {
     if (!offerId) {
       return { ok: false, error: 'Missing offer ID when adding to cart' };
@@ -193,7 +206,11 @@ export async function addToCart({
         (item.metadata?.customization_fingerprint ?? null) === (fingerprint ?? null)
     );
 
+    let freshCart: HttpTypes.StoreCart | null;
+
     if (currentItem) {
+      // Medusa's built-in line update returns a cart without Mercur's offer
+      // relations, so read the full cart back server-side on this path.
       await sdk.store.carts.$id.lineItems.$lineId
         .mutate({
           $id: cart.id,
@@ -202,8 +219,9 @@ export async function addToCart({
           fetchOptions: { headers }
         })
         .catch(medusaError);
+      freshCart = await retrieveCart(cart.id);
     } else {
-      await (sdk.store.carts.$id.lineItems
+      const response = await (sdk.store.carts.$id.lineItems
         .mutate({
           $id: cart.id,
           offer_id: offerId,
@@ -212,10 +230,11 @@ export async function addToCart({
           fetchOptions: { headers }
         } as never) as unknown as Promise<{ cart: HttpTypes.StoreCart }>)
         .catch(medusaError);
+      freshCart = response.cart;
     }
 
     await revalidateCartCache();
-    return { ok: true };
+    return { ok: true, cart: freshCart };
   } catch (error) {
     console.error('[cart] addToCart failed:', error);
     return {
@@ -571,7 +590,7 @@ export async function placeOrder(cartId?: string) {
   if (res.data?.order_group) {
     revalidatePath('/user/reviews');
     revalidatePath('/user/orders');
-    removeCartId();
+    await removeCartId();
     // The completed cart splits into one order group (many per-seller orders).
     // Send the shopper to the order-group detail page, which renders every
     // child order + aggregated totals. `order_group.id` is always present;

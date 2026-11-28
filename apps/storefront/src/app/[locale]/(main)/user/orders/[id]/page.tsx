@@ -5,7 +5,7 @@ import { retrieveCustomer } from "@/lib/data/customer"
 import { Button } from '@/components/atoms/Button/Button';
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { ArrowLeftIcon } from "@/icons"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { format } from "date-fns"
 import { retrieveOrderGroup } from "@/lib/data/orders"
 import { OrderDetailsSection } from "@/components/sections/OrderDetailsSection/OrderDetailsSection"
@@ -27,10 +27,15 @@ async function UserPageContent({
 }) {
   const { id } = await params
 
-  const user = await retrieveCustomer()
-  const orderGroup = (await retrieveOrderGroup(id)) as any
+  const [user, orderGroupResult] = await Promise.all([
+    retrieveCustomer(),
+    retrieveOrderGroup(id).catch(() => null)
+  ])
 
   if (!user) return redirect("/login")
+  if (!orderGroupResult) return notFound()
+
+  const orderGroup = orderGroupResult as any
 
   return (
     <main className="container">

@@ -31,18 +31,23 @@ export default function CheckoutPage() {
 }
 
 async function CheckoutPageContent() {
-  const cart = await retrieveCart();
+  const [cart, customer] = await Promise.all([
+    retrieveCart(),
+    retrieveCustomer()
+  ]);
 
   if (!cart) {
     return notFound();
   }
 
-  const shippingMethods = await listCartShippingMethods(cart.id, false);
-  const paymentMethods = await listCartPaymentMethods(cart.region?.id ?? '');
-  const customer = await retrieveCustomer();
-  const { available_points } = customer
-    ? await getLoyaltySummary()
-    : { available_points: 0 };
+  const [shippingMethods, paymentMethods, loyalty] = await Promise.all([
+    listCartShippingMethods(cart.id, false),
+    listCartPaymentMethods(cart.region?.id ?? ''),
+    customer
+      ? getLoyaltySummary()
+      : Promise.resolve({ account: null, available_points: 0 })
+  ]);
+  const { available_points } = loyalty;
 
   return (
     <PaymentWrapper cart={cart}>

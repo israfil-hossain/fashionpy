@@ -179,7 +179,7 @@ export function CartProvider({ cartPromise, children }: CartProviderProps) {
         if (!result.ok) {
           throw new Error(result.error);
         }
-        return retrieveCart();
+        return result.cart ?? retrieveCart();
       }
     );
 

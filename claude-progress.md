@@ -4,6 +4,47 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — My Orders tabs fix (2026-11-28), `main`
+
+The `/{locale}/user/orders` tab bar rendered but selecting a tab only rewrote
+the URL via `window.history.pushState` + a synthetic `PopStateEvent`, so Next
+never re-rendered the server component: the active tab and the filtered list
+stayed on `all`. `OrderTabs` now uses `useRouter().push(pathname + params, {
+scroll: false })` with `usePathname`/`useSearchParams`, matching the existing
+`useUpdateSearchParams` pattern, and drops `page` on tab changes. Also made
+`refunded` exclude cancelled orders, consistent with the other stage filters.
+
+- Evidence: Playwright on `:3000` with a logged-in customer clicked all nine
+  tabs — each URL and `aria-selected` state updated correctly; lint 0; storefront
+  build + `bunx tsc` for touched files clean; new vitest spec 7/7 (all tab keys,
+  router call with pagination reset, stage matching) plus existing studio-rail
+  spec 5/5. Repo-wide `bun run build` still fails only on the known unrelated
+  `packages/core/src/modules/seller/service.ts` undefined-jwt_secret error.
+  Note: Returned/Exchanged/Refunded have no API data source yet (no
+  `/store/return-request` route exists), so those tabs filter correctly but are
+  empty until that endpoint lands. Temporary test customers removed from DB.
+
+## Session — Storefront latency: add to cart + confirmation (2026-11-28), `main`
+
+SPEC-024 (`docs/specs/SPEC-024-storefront-latency.md`, `passing`). Add-to-cart
+used two sequential browser → Next server actions and two wide `no-cache` cart
+GETs; the line-item POST already returned a full cart but the storefront threw
+it away. Now the core POST returns a storefront-ready cart (line totals, variant
+options/values, `shipping_methods.name`, and a batched offer→seller link
+resolution) and `CartProvider` applies it directly — one round trip and one
+lightweight lookup for a new line. `getOrSetCart` parallelises region/cart
+lookups and only resolves store-settings when creating/repairing a cart.
+Checkout and order-detail pages now load independent data in `Promise.all`, and
+`placeOrder` awaits cookie removal before the redirect.
+
+- Evidence: `bun run lint` 0; storefront `next build` passes; cart integration
+  suite 14 passed / 2 skipped (new regression case asserts offer + seller +
+  totals in the add response); storefront tsc has no errors in touched files;
+  core tsc only the pre-existing `seller/service.ts:379` jwt error.
+- Note: a running `medusa develop` needs a restart to pick up the rebuilt
+  `packages/core/.medusa` output. Unrelated concurrent edits in `OrderTabs`
+  were left untouched.
+
 ## Session — FashionPy commerce MCP (2026-11-28), `main`
 
 Added a commerce MCP server foundation under `apps/api/src/mcp` plus

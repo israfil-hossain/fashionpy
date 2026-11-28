@@ -1,16 +1,77 @@
+import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  Modules,
 } from "@medusajs/framework/utils"
 import { addToCartWorkflow } from "@medusajs/medusa/core-flows"
 import {
   parseProductCustomization,
   type CustomizationValues,
 } from "@mercurjs/types"
-import { Modules } from "@medusajs/framework/utils"
 import { defaultStoreCartFields, refetchCart } from "../../helpers"
 import { StoreAddCartLineItemType } from "./validators"
+
+// The storefront applies this cart straight to the cart drawer after an add,
+// so the response needs the same line fields its regular cart query requests.
+const storefrontCartFields = [
+  ...defaultStoreCartFields,
+  "items.offer",
+  "items.offer.id",
+  "items.offer.seller.id",
+  "items.variant.options",
+  "items.variant_option_values",
+  "items.subtotal",
+  "items.tax_total",
+  "items.total",
+  "items.discount_total",
+  "items.original_total",
+  "shipping_methods.name",
+]
+
+// `offer.seller` is a module link; query.graph expands the line → offer link
+// but not a second link beneath it, so resolve the sellers in one batch.
+const attachOfferSellers = async (
+  cart: Record<string, unknown> | undefined,
+  scope: MedusaContainer
+) => {
+  const items = (cart?.items ?? []) as Array<{
+    offer?: { id?: string; seller?: unknown } | null
+  }>
+  const offerIds = [...new Set(
+    items.map(item => item.offer?.id).filter((id): id is string => !!id)
+  )]
+
+  if (!offerIds.length || !cart) {
+    return cart
+  }
+
+  const query = scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: offers } = await query.graph({
+    entity: "offer",
+    fields: [
+      "id",
+      "seller.id",
+      "seller.name",
+      "seller.handle",
+      "seller.logo",
+      "seller.is_premium",
+    ],
+    filters: { id: offerIds },
+  })
+
+  const sellerByOffer = new Map(
+    offers.map(offer => [offer.id, offer.seller ?? null])
+  )
+  for (const item of items) {
+    if (item.offer) {
+      item.offer.seller = sellerByOffer.get(item.offer.id ?? "") ?? null
+    }
+  }
+
+  return cart
+}
 
 export const POST = async (
   req: MedusaRequest<StoreAddCartLineItemType>,
@@ -98,6 +159,9 @@ export const POST = async (
     }
   }
 
-  const cart = await refetchCart(cart_id, req.scope, defaultStoreCartFields)
+  const cart = await attachOfferSellers(
+    await refetchCart(cart_id, req.scope, storefrontCartFields),
+    req.scope
+  )
   res.status(200).json({ cart })
 }

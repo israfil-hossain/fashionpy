@@ -237,6 +237,32 @@ medusaIntegrationTestRunner({
                     expect(line.quantity).toEqual(2)
                 })
 
+                it("returns a storefront-ready cart with the line's offer and seller", async () => {
+                    const seed: SellerSeed = await seedSellerOffer({
+                        email: "add-response@test.com",
+                        name: "Add Response",
+                        stocked: 10,
+                        offerPrice: 3600,
+                    })
+
+                    const cart = await createCart()
+
+                    const addResp = await api.post(
+                        `/store/carts/${cart.id}/line-items`,
+                        { offer_id: seed.offer.id, quantity: 1 },
+                        storeHeaders
+                    )
+
+                    expect(addResp.status).toEqual(200)
+                    const line = addResp.data.cart.items[0]
+                    expect(line.metadata?.offer_id).toEqual(seed.offer.id)
+                    expect(line.offer?.id).toEqual(seed.offer.id)
+                    expect(line.offer?.seller?.id).toEqual(seed.sellerId)
+                    expect(typeof line.total).toEqual("number")
+                    expect(typeof line.subtotal).toEqual("number")
+                    expect(addResp.data.cart.subtotal).toBeDefined()
+                })
+
                 it.each([
                     { unit_price: 1 },
                     { unit_price: 0 },
