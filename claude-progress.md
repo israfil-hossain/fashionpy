@@ -24,6 +24,20 @@ scroll: false })` with `usePathname`/`useSearchParams`, matching the existing
   `/store/return-request` route exists), so those tabs filter correctly but are
   empty until that endpoint lands. Temporary test customers removed from DB.
 
+## Session — Studio Rail spacing + price tag (2026-11-28), `main`
+
+Tightened the rail: slide padding 11px → 4px desktop / 2px mobile, shorter
+shadow/caption gaps, smaller muted title (11px) and a heavier brand-coloured
+price. On mobile the title and "Shop now" are hidden so only the price tag
+shows. Mercur products often have no variant `calculated_price`, so the rail
+now resolves the cheapest in-stock offer price per product (cached) and uses it
+when the product price is missing.
+
+- Evidence: storefront `next build` passes; storefront tsc clean in touched
+  files; Playwright at 1440px/390px confirms padding 4px/2px, 11px title on
+  desktop and `display:none` title on mobile. Local DB has no BD offers, so a
+  price element cannot render locally — production offer data is required.
+
 ## Session — Storefront latency: add to cart + confirmation (2026-11-28), `main`
 
 SPEC-024 (`docs/specs/SPEC-024-storefront-latency.md`, `passing`). Add-to-cart

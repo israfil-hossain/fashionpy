@@ -339,7 +339,7 @@ button:disabled svg path {
 
 .studio-rail__slide {
   flex: 0 0 auto;
-  padding: 0 11px;
+  padding: 0 4px;
 }
 
 .studio-rail__slide[data-selected="true"] {
@@ -391,8 +391,8 @@ button:disabled svg path {
 
 .studio-rail__shadow {
   width: 70%;
-  height: 18px;
-  margin: 12px auto 0;
+  height: 14px;
+  margin: 6px auto 0;
   background: radial-gradient(
     closest-side,
     rgba(35, 28, 18, 0.36),
@@ -409,9 +409,9 @@ button:disabled svg path {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 2px;
-  height: 84px;
-  margin-top: 4px;
+  gap: 1px;
+  height: 58px;
+  margin-top: 2px;
   padding: 0 4px;
   text-align: center;
   opacity: 0;
@@ -425,7 +425,8 @@ button:disabled svg path {
 }
 
 .studio-rail__caption-title {
-  @apply text-[14px] leading-[22px] font-medium;
+  @apply text-[11px] leading-[16px] font-normal;
+  color: rgba(var(--content-secondary));
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -435,22 +436,23 @@ button:disabled svg path {
 .studio-rail__caption-price {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
+  gap: 6px;
+  color: rgb(var(--brand-500));
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
 }
 
 .studio-rail__caption-original {
   color: rgba(var(--content-secondary));
   font-weight: 400;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .studio-rail__caption-cta {
-  @apply text-[11px] uppercase tracking-[0.12em] font-medium;
+  @apply text-[10px] uppercase tracking-[0.12em] font-medium;
   color: rgb(var(--brand-500));
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .studio-rail__arrow {
@@ -504,16 +506,25 @@ button:disabled svg path {
     gap: 10px;
   }
 
+  .studio-rail__slide {
+    padding: 0 2px;
+  }
+
   .studio-rail__garment {
     height: calc(var(--garment-w) * 1.12);
   }
 
   .studio-rail__caption {
-    height: 76px;
+    height: 28px;
+  }
+
+  .studio-rail__caption-title,
+  .studio-rail__caption-cta {
+    display: none;
   }
 
   .studio-rail__stage {
-    padding-bottom: 14px;
+    padding-bottom: 10px;
   }
 
 }

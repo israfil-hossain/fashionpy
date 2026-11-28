@@ -3,8 +3,11 @@ import { HttpTypes } from '@medusajs/types';
 import { StudioRailClient } from '@/components/organisms/StudioRail/StudioRailClient';
 import { resolveStudioRailCategories } from '@/const/studio-rail';
 import { listAllCategories } from '@/lib/data/categories';
+import { listOffers } from '@/lib/data/offers';
 import { listProducts } from '@/lib/data/products';
+import { getBuyboxWinner, rankOffers, type StoreOffer } from '@/lib/helpers/buybox';
 import { getProductPrice } from '@/lib/helpers/get-product-price';
+import { convertToLocale } from '@/lib/helpers/money';
 import type { StudioRailGroup, StudioRailItem } from '@/types/studio-rail';
 
 type StudioRailMetadata = {
@@ -37,7 +40,36 @@ const distinctImages = (product: HttpTypes.StoreProduct): string[] => {
   return urls;
 };
 
-const toRailItem = (product: HttpTypes.StoreProduct): StudioRailItem | null => {
+type RailPrice = Pick<StudioRailItem, 'price' | 'originalPrice'>;
+
+const resolveOfferPrice = async (
+  productId: string,
+  countryCode: string
+): Promise<RailPrice> => {
+  const { offers } = await listOffers({ productId, countryCode, limit: 50 });
+  const calculated = getBuyboxWinner(rankOffers(offers as StoreOffer[]))?.calculated_price;
+  const amount = calculated?.calculated_amount;
+
+  if (amount == null) {
+    return {};
+  }
+
+  const currencyCode = calculated?.currency_code || 'bdt';
+  const originalAmount = calculated?.original_amount;
+
+  return {
+    price: convertToLocale({ amount, currency_code: currencyCode }),
+    originalPrice:
+      originalAmount != null && originalAmount !== amount
+        ? convertToLocale({ amount: originalAmount, currency_code: currencyCode })
+        : undefined
+  };
+};
+
+const toRailItem = (
+  product: HttpTypes.StoreProduct,
+  offerPrice?: RailPrice
+): StudioRailItem | null => {
   const metadata = (product.metadata ?? {}) as StudioRailMetadata;
   if (!isEnabled(metadata.show_in_studio_rail)) return null;
 
@@ -77,9 +109,10 @@ const toRailItem = (product: HttpTypes.StoreProduct): StudioRailItem | null => {
         option: { title: option.option?.title }
       }))
     })),
-    price: cheapestPrice?.calculated_price,
-    originalPrice:
-      cheapestPrice && cheapestPrice.calculated_price !== cheapestPrice.original_price
+    price: offerPrice?.price ?? cheapestPrice?.calculated_price,
+    originalPrice: offerPrice
+      ? offerPrice.originalPrice
+      : cheapestPrice && cheapestPrice.calculated_price !== cheapestPrice.original_price
         ? cheapestPrice.original_price
         : undefined
   };
@@ -117,9 +150,19 @@ export const StudioRail = async ({
               }
             });
 
-            const items = products
-              .map(toRailItem)
-              .filter((item): item is StudioRailItem => Boolean(item));
+            const items = (
+              await Promise.all(
+                products.map(async product => {
+                  const hasVariantPrice = product.variants?.some(
+                    variant => !!variant.calculated_price
+                  );
+                  const offerPrice = hasVariantPrice
+                    ? undefined
+                    : await resolveOfferPrice(product.id, locale);
+                  return toRailItem(product, offerPrice);
+                })
+              )
+            ).filter((item): item is StudioRailItem => Boolean(item));
 
             return items.length ? { key: tab.key, label: tab.label, items } : null;
           } catch {
