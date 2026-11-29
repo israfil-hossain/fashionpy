@@ -237,7 +237,7 @@ button:disabled svg path {
 .studio-rail {
   --rail-y: 24px;
   --track-pad: 24px;
-  --slide-basis: 10%;
+  --slide-basis: 25%;
   --rail-tilt: 0deg;
   position: relative;
   width: 100%;
@@ -494,7 +494,7 @@ button:disabled svg path {
 
 @media (max-width: 767px) {
   .studio-rail {
-    --slide-basis: 25%;
+    --slide-basis: 33.3333%;
     --rail-y: 18px;
     --track-pad: 18px;
     padding: 16px 12px 12px;
