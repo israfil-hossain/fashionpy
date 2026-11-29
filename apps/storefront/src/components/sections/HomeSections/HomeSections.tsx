@@ -75,7 +75,7 @@ const WRAPPERS: Record<HomeSectionId, string | null> = {
   trust_bar: "px-4 pt-3 lg:px-16",
   collection_slider: PLAIN_WRAPPER,
   collection_banners: PLAIN_WRAPPER,
-  studio_rail: PLAIN_WRAPPER,
+  studio_rail: "pt-5",
   company_banner_1: PLAIN_WRAPPER,
   offer_price: PLAIN_WRAPPER,
   company_banner_2: PLAIN_WRAPPER,
