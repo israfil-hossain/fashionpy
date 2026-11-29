@@ -126,7 +126,7 @@ export const StudioRailClient = ({
     null
   );
   const [emblaRef, emblaApi] = useEmblaCarousel({
-    align: 'center',
+    align: 'start',
     loop: true,
     dragFree: true,
     containScroll: false

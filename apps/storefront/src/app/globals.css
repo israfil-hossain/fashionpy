@@ -237,7 +237,7 @@ button:disabled svg path {
 .studio-rail {
   --rail-y: 24px;
   --track-pad: 24px;
-  --garment-w: 210px;
+  --garment-w: 176px;
   --rail-tilt: 0deg;
   position: relative;
   width: 100%;
@@ -339,11 +339,11 @@ button:disabled svg path {
 
 .studio-rail__slide {
   flex: 0 0 auto;
-  padding: 0 4px;
+  padding: 0 2px;
 }
 
 .studio-rail__slide[data-selected="true"] {
-  --rail-scale: 1.12;
+  --rail-scale: 1.06;
 }
 
 .studio-rail__link {
@@ -493,7 +493,7 @@ button:disabled svg path {
 
 @media (max-width: 767px) {
   .studio-rail {
-    --garment-w: 158px;
+    --garment-w: 140px;
     --rail-y: 18px;
     --track-pad: 18px;
     padding: 16px 12px 12px;
@@ -507,7 +507,7 @@ button:disabled svg path {
   }
 
   .studio-rail__slide {
-    padding: 0 2px;
+    padding: 0 1px;
   }
 
   .studio-rail__garment {
