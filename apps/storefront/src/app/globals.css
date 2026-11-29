@@ -374,7 +374,7 @@ button:disabled svg path {
   position: relative;
   z-index: 1;
   width: 100%;
-  aspect-ratio: 1 / 2;
+  aspect-ratio: 1 / 1;
   margin: 0;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
@@ -383,7 +383,7 @@ button:disabled svg path {
 }
 
 .studio-rail__image {
-  object-fit: cover;
+  object-fit: contain;
   object-position: center top;
   mix-blend-mode: multiply;
   backface-visibility: hidden;
@@ -512,7 +512,7 @@ button:disabled svg path {
   }
 
   .studio-rail__garment {
-    aspect-ratio: 1 / 2;
+    aspect-ratio: 1 / 1;
   }
 
   .studio-rail__caption {
