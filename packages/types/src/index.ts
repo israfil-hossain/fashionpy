@@ -33,6 +33,9 @@ export * from "./home-layout"
 // Per-seller storefront layout contract (seller panel editor + store renderer)
 export * from "./seller-storefront"
 
+// Storefront social links contract (admin editor + storefront footer)
+export * from "./social-links"
+
 // Promotion cost types
 export * from "./promotion-cost"
 

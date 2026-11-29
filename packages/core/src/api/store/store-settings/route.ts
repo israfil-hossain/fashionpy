@@ -1,11 +1,13 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { normalizeSocialLinks, type SocialLink } from "@mercurjs/types"
 
 export const GET = async (
   req: MedusaRequest,
   res: MedusaResponse<{
     announcement: unknown
     home_layout: unknown
+    social_links: SocialLink[]
     default_sales_channel_id: string | null
   }>
 ) => {
@@ -38,6 +40,7 @@ export const GET = async (
   res.json({
     announcement: metadata.announcement ?? null,
     home_layout: metadata.home_layout ?? null,
+    social_links: normalizeSocialLinks(metadata.social_links),
     default_sales_channel_id: store?.default_sales_channel_id ?? null,
   })
 }

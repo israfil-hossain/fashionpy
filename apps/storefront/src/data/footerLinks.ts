@@ -1,5 +1,3 @@
-import { SUPPORT_WHATSAPP } from "./support"
-
 const links = {
   brand: [
     {
@@ -28,13 +26,6 @@ const links = {
     { label: "Product Policy", path: "/policies/product-policy" },
     { label: "Pickup & Delivery Policy", path: "/policies/pickup-delivery" },
     { label: "Blog", path: "/blog" },
-  ],
-  followUs: [
-    { label: "Facebook", path: "https://www.facebook.com", icon: "FacebookIcon" },
-    { label: "Instagram", path: "https://www.instagram.com", icon: "InstagramIcon" },
-    { label: "TikTok", path: "https://www.tiktok.com", icon: "TikTokIcon" },
-    { label: "YouTube", path: "https://www.youtube.com", icon: "YouTubeIcon" },
-    { label: "WhatsApp", path: `https://wa.me/${SUPPORT_WHATSAPP}`, icon: "MessageIcon" },
   ],
 }
 

@@ -9,6 +9,7 @@ import { MarketplaceAnnouncementSection } from "./components/marketplace-announc
 import { MarketplaceCurrencySection } from "./components/marketplace-currency-section"
 import { MarketplaceGeneralSection } from "./components/marketplace-general-section"
 import { MarketplaceHomeLayoutSection } from "./components/marketplace-home-layout-section"
+import { MarketplaceSocialLinksSection } from "./components/marketplace-social-links-section"
 import { storeLoader } from "./loader"
 
 const Root = ({ children }: { children?: ReactNode }) => {
@@ -36,6 +37,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
         <MarketplaceGeneralSection store={store} />
         <MarketplaceAnnouncementSection store={store} />
         <MarketplaceHomeLayoutSection store={store} />
+        <MarketplaceSocialLinksSection store={store} />
         <MarketplaceCurrencySection store={store} />
       </WidgetZone>
     </SingleColumnPage>
@@ -46,5 +48,6 @@ export const MarketplaceDetailPage = Object.assign(Root, {
   GeneralSection: MarketplaceGeneralSection,
   AnnouncementSection: MarketplaceAnnouncementSection,
   HomeLayoutSection: MarketplaceHomeLayoutSection,
+  SocialLinksSection: MarketplaceSocialLinksSection,
   CurrencySection: MarketplaceCurrencySection,
 })

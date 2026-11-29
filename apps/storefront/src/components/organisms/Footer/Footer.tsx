@@ -1,25 +1,43 @@
+import type { ComponentType } from "react"
+
+import { normalizeSocialLinks } from "@mercurjs/types"
+
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import footerLinks from "@/data/footerLinks"
+import { retrieveStoreSettings } from "@/lib/data/store-settings"
+import {
+  FacebookIcon,
+  InstagramIcon,
+  LinkedinIcon,
+  TikTokIcon,
+  WhatsAppIcon,
+  YouTubeIcon,
+  XIcon,
+} from "@/icons"
+
 import { Newsletter } from "../Newsletter/Newsletter"
 import { SellNowButton } from "@/components/cells/SellNowButton/SellNowButton"
-import { FacebookIcon, InstagramIcon, TikTokIcon, YouTubeIcon, XIcon, MessageIcon } from "@/icons"
-import type { ComponentType } from "react"
 
 type IconComponentType = ComponentType<{ className?: string }>
 
 const SOCIAL_ICONS: Record<string, IconComponentType> = {
-  FacebookIcon,
-  InstagramIcon,
-  TikTokIcon,
-  YouTubeIcon,
-  XIcon,
-  MessageIcon,
+  facebook: FacebookIcon,
+  instagram: InstagramIcon,
+  tiktok: TikTokIcon,
+  youtube: YouTubeIcon,
+  x: XIcon,
+  whatsapp: WhatsAppIcon,
+  linkedin: LinkedinIcon,
 }
 
-export function Footer() {
+export async function Footer() {
   const currentYear = new Date().getFullYear()
 
-  const { brand, policies, seller, followUs } = footerLinks
+  const { policies, seller } = footerLinks
+  const settings = await retrieveStoreSettings().catch(() => null)
+  const followUs = normalizeSocialLinks(
+    (settings as { social_links?: unknown } | null)?.social_links
+  )
 
   return (
     <footer className="bg-primary mt-16" data-testid="footer">
@@ -110,14 +128,14 @@ export function Footer() {
                 Follow Us
               </h3>
               <nav className="space-y-3" aria-label="Social media navigation">
-                {followUs.map(({ label, path, icon }) => {
+                {followUs.map(({ id, label, url, icon }) => {
                   const IconComponent = SOCIAL_ICONS[icon] ?? FacebookIcon
                   return (
                     <a
                       aria-label={`Follow us on ${label}`}
                       title={`Follow us on ${label}`}
-                      key={label}
-                      href={path}
+                      key={id}
+                      href={url}
                       data-testid={`footer-link-${label.toLowerCase().replace(/\s+/g, "-")}`}
                       className="block text-gray-700 hover:text-[rgb(var(--brand-500))] transition-colors duration-200 text-base flex space-x-2 items-center"
                       target="_blank"
