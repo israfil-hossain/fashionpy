@@ -72,7 +72,7 @@ const Form = () => {
   const submitGoogle = async () => {
     setIsGoogleSubmitting(true);
     try {
-      const res = await loginWithGoogle();
+      const res = await loginWithGoogle(returnTo ?? undefined);
 
       if (res.success && 'location' in res && res.location) {
         window.location.href = res.location;

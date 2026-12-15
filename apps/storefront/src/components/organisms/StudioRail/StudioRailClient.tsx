@@ -67,6 +67,7 @@ const RailItem = ({
                 src={thumbnail}
                 alt={item.title}
                 fill
+                draggable={false}
                 sizes="(min-width: 768px) 16.67vw, 33.33vw"
                 className="studio-rail__image studio-rail__image--back"
                 priority={index < 6}
@@ -77,6 +78,7 @@ const RailItem = ({
                   alt=""
                   aria-hidden="true"
                   fill
+                  draggable={false}
                   sizes="(min-width: 768px) 16.67vw, 33.33vw"
                   className="studio-rail__image studio-rail__image--front"
                 />
@@ -169,10 +171,13 @@ export const StudioRailClient = ({
 
   useEffect(() => {
     if (!emblaApi) return;
+    // Tab switches swap the slide set; without a re-init Embla keeps the
+    // previous tab's snap list and the new arrivals cannot be scrolled to.
+    emblaApi.reInit();
     emblaApi.scrollTo(0, true);
     setSelectedIndex(0);
     emblaApi.rootNode().style.setProperty('--rail-tilt', '0deg');
-  }, [emblaApi, active]);
+  }, [emblaApi, active, group.items.length]);
 
   const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi]);
   const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi]);

@@ -20,6 +20,7 @@ import {
   removeCartId,
   setCartId
 } from './cookies';
+import { fetchCustomerCart } from './cart-merge';
 import { getRegion } from './regions';
 
 const CART_FIELDS =
@@ -30,7 +31,7 @@ const CART_FIELDS =
 // and repair its region / sales channel. The full cart is returned by the
 // line-item mutation, so avoid paying for the wide query twice per add.
 const CART_LOOKUP_FIELDS =
-  'id,region_id,sales_channel_id,items.id,items.quantity,items.metadata';
+  'id,region_id,sales_channel_id,completed_at,items.id,items.quantity,items.metadata';
 
 export async function retrieveCart(cartId?: string, fields: string = CART_FIELDS) {
   const id = cartId || (await getCartId());
@@ -93,6 +94,19 @@ export async function getOrSetCart(countryCode: string) {
   const headers = {
     ...(await getAuthHeaders())
   };
+
+  // No usable cookie cart (first visit, expired cookie, new device, or the
+  // cookie cart already completed): adopt the signed-in customer's saved
+  // cart so their items come back instead of starting from an empty cart.
+  if (!cart || cart.completed_at) {
+    const accountCart = await fetchCustomerCart(headers);
+    if (accountCart?.id) {
+      cart = await retrieveCart(accountCart.id, CART_LOOKUP_FIELDS);
+      if (cart) {
+        await setCartId(cart.id);
+      }
+    }
+  }
 
   const needsSalesChannelId = !cart || !cart.sales_channel_id;
   const salesChannelId = needsSalesChannelId
