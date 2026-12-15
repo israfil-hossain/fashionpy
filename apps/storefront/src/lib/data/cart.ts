@@ -637,7 +637,19 @@ export async function placeOrder(cartId?: string) {
     // route omits `orders` from its fields). Logged-in shoppers land on the
     // order-group detail page; guests (SPEC-025 guest COD) land on the public
     // confirmation page keyed by the same order-group id.
-    const isLoggedIn = 'authorization' in headers;
+    // Decide ownership from the completed group, not the JWT cookie: a cart
+    // transferred from an earlier login keeps its customer after the session
+    // cookie expires, and the guest confirmation fetch then 404s on the
+    // customer-owned group ("Page not found" right after ordering). With a
+    // customer on the group, send the buyer to My Orders — the proxy bounces
+    // to login with the target preserved when there is no session.
+    const groupCustomerId = (
+      res.data.order_group as { customer_id?: string | null }
+    )?.customer_id;
+    const isLoggedIn =
+      groupCustomerId !== undefined
+        ? !!groupCustomerId
+        : 'authorization' in headers;
     redirect(
       isLoggedIn
         ? `/user/orders/${res.data.order_group.id}`

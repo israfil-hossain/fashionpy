@@ -63,6 +63,20 @@ export const OrderGroupConfirmedSection = ({
       : null
   const shippingAddress =
     orders.find((order) => order.shipping_address)?.shipping_address ?? null
+  const recipientName = [
+    shippingAddress?.first_name,
+    shippingAddress?.last_name,
+  ]
+    .filter(Boolean)
+    .join(" ")
+  const addressLine = [
+    shippingAddress?.address_1,
+    shippingAddress?.address_2,
+    shippingAddress?.city,
+    shippingAddress?.province,
+  ]
+    .filter(Boolean)
+    .join(", ")
   const itemLines = orders.flatMap((order) =>
     (order.items ?? []).map((item) => ({
       label:
@@ -152,26 +166,14 @@ export const OrderGroupConfirmedSection = ({
             </div>
           )}
 
-          {shippingAddress && (
+          {shippingAddress &&
+            (recipientName || addressLine || shippingAddress.phone) && (
             <div data-testid="confirmed-delivery-address">
               <Heading level="h2" className="text-xl mb-3">
                 Delivery to
               </Heading>
-              <Text>
-                {[shippingAddress.first_name, shippingAddress.last_name]
-                  .filter(Boolean)
-                  .join(" ")}
-              </Text>
-              <Text>
-                {[
-                  shippingAddress.address_1,
-                  shippingAddress.address_2,
-                  shippingAddress.city,
-                  shippingAddress.province,
-                ]
-                  .filter(Boolean)
-                  .join(", ")}
-              </Text>
+              {recipientName && <Text>{recipientName}</Text>}
+              {addressLine && <Text>{addressLine}</Text>}
               {shippingAddress.phone && (
                 <Text>Phone: {shippingAddress.phone}</Text>
               )}

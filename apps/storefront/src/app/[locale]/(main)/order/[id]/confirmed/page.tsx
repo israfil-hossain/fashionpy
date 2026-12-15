@@ -5,13 +5,13 @@ import { OrderGroupConfirmedSection } from "@/components/sections/OrderGroupConf
 import { retrieveCustomer } from "@/lib/data/customer"
 import { retrieveOrder, retrieveOrderGroup } from "@/lib/data/orders"
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
 import { ViewItemTracker } from "@/components/atoms/ViewItemTracker/ViewItemTracker"
 import { buildAnalyticsItem } from "@/lib/analytics/track"
 
 type Props = {
-  params: Promise<{ id: string }>
+  params: Promise<{ id: string; locale?: string }>
 }
 export const metadata: Metadata = {
   title: "Order Confirmed",
@@ -51,6 +51,21 @@ async function OrderConfirmedPageContent(props: Props) {
     )) as Parameters<typeof OrderGroupConfirmedSection>[0]["orderGroup"] | null
 
     if (!orderGroup) {
+      // A customer-owned group fetched without a session 404s by design
+      // (ownership check in the API). Instead of a dead "Page not found"
+      // right after ordering, send the buyer to log in — the login form
+      // returns here via `redirect`, and the owner fetch then succeeds.
+      // Logged-in visitors already sent credentials, so a failure for them
+      // is a genuine miss.
+      const customer = await retrieveCustomer().catch(() => null)
+      if (!customer) {
+        const locale = params.locale || "bd"
+        redirect(
+          `/${locale}/login?redirect=${encodeURIComponent(
+            `/order/${params.id}/confirmed`
+          )}`
+        )
+      }
       return notFound()
     }
 

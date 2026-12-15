@@ -637,6 +637,31 @@ medusaIntegrationTestRunner({
                         guestHeaders
                     )
 
+                    await api.post(
+                        `/store/carts/${cart.id}`,
+                        {
+                            shipping_address: {
+                                first_name: "Guest",
+                                last_name: "Buyer",
+                                address_1: "123 Main St",
+                                city: "New York",
+                                country_code: "us",
+                                postal_code: "10001",
+                                phone: "+15551234567",
+                            },
+                            billing_address: {
+                                first_name: "Guest",
+                                last_name: "Buyer",
+                                address_1: "123 Main St",
+                                city: "New York",
+                                country_code: "us",
+                                postal_code: "10001",
+                                phone: "+15551234567",
+                            },
+                        },
+                        guestHeaders
+                    )
+
                     const shippingOptionsResponse = await api.get(
                         `/store/shipping-options?cart_id=${cart.id}`,
                         guestHeaders
@@ -684,6 +709,28 @@ medusaIntegrationTestRunner({
                     )
                     expect(guestRetrieve.status).toEqual(200)
                     expect(guestRetrieve.data.order_group.orders).toHaveLength(1)
+
+                    // The bare `orders.shipping_address` field used to resolve
+                    // to the address id only, leaving the confirmation page
+                    // with an empty delivery recap. The default fields must
+                    // carry the actionable address subfields.
+                    const guestDefaultRetrieve = await api.get(
+                        `/store/order-groups/${orderGroupId}`,
+                        guestHeaders
+                    )
+                    expect(guestDefaultRetrieve.status).toEqual(200)
+                    expect(
+                        guestDefaultRetrieve.data.order_group.orders[0]
+                            .shipping_address
+                    ).toEqual(
+                        expect.objectContaining({
+                            first_name: "Guest",
+                            last_name: "Buyer",
+                            address_1: "123 Main St",
+                            city: "New York",
+                            phone: "+15551234567",
+                        })
+                    )
 
                     const otherCustomer = await createCustomerUser(appContainer, {
                         email: "guest-order-other@test.com",

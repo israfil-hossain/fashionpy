@@ -4,6 +4,36 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Confirmed-page 404 + empty delivery recap fix (2026-12-15), SPEC-025 `in_progress`
+
+Automated the full guest flow on production (Playwright): home → PDP →
+add to cart (desktop + mobile) → cart → checkout → COD place order →
+confirmation all work today. Two defects behind the reported
+"Page not found" at `/order/og_01M9X4DTCFKBCY45AKTZ4HQ38N/confirmed`:
+
+- That group is customer-owned (cart transferred from an earlier login)
+  but the browser had no session at order time, so `placeOrder` sent the
+  buyer to the guest confirmation page and the ownership-checked
+  `GET /store/order-groups/:id` 404'd. `placeOrder` now decides from
+  `order_group.customer_id`; the confirmation page redirects logged-out
+  visitors to login with `redirect` preserved instead of `notFound()`.
+- Default order-group fields had bare `orders.shipping_address`, which
+  the graph resolves to `{id}` only — confirmation/My-Orders delivery
+  address rendered empty and the WhatsApp confirm message lost the
+  phone. Query config now defaults the address subfields (bare field
+  stays allowed for explicit callers). Also replaced the invalid
+  WhatsApp icon path (console error on every page) with the canonical
+  Simple Icons glyph.
+
+- Evidence: prod automation above (fresh guest order
+  `og_01M9X6ETY01VFZNCPS09EC9Z0M` BDT 730 — cancel in admin if unwanted);
+  lint 0; core + storefront builds pass; integration
+  `http/order/store/order.spec` 6/6 incl. new shipping-address assertion
+  on the default retrieve; local built storefront sends the reported og
+  URL to `/bd/login?redirect=…` as guest with 0 console errors. Prod
+  re-test needs core + storefront redeploy — SPEC-025 stays
+  `in_progress` until then.
+
 ## Session — Easy COD checkout: phone-first guest flow (2026-12-15), SPEC-025 `in_progress`
 
 Phone is now the checkout identity and guests can order COD end to end
