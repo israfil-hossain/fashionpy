@@ -1,6 +1,6 @@
 "use client"
 
-import { CartProvider, WishlistProvider } from "@/components/providers"
+import { AuthProvider, CartProvider, WishlistProvider } from "@/components/providers"
 import { Cart } from "@/types/cart"
 import type React from "react"
 
@@ -12,8 +12,10 @@ interface ProvidersProps extends PropsWithChildren {
 
 export function Providers({ children, cartPromise }: ProvidersProps) {
   return (
-    <CartProvider cartPromise={cartPromise}>
-      <WishlistProvider>{children}</WishlistProvider>
-    </CartProvider>
+    <AuthProvider>
+      <CartProvider cartPromise={cartPromise}>
+        <WishlistProvider>{children}</WishlistProvider>
+      </CartProvider>
+    </AuthProvider>
   )
 }

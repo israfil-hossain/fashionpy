@@ -1,6 +1,7 @@
 'use client';
 
-import { PropsWithChildren, useOptimistic, useState, useTransition } from 'react';
+import { PropsWithChildren, useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 
 import {
   addToCart as apiAddToCart,
@@ -9,6 +10,8 @@ import {
   retrieveCart
 } from '@/lib/data/cart';
 import { Cart, StoreCartLineItemOptimisticUpdate } from '@/types/cart';
+import { toast } from '@/lib/helpers/toast';
+import { RESUME_INTENT_EVENT, useAuthContext, type PendingIntent } from '../Auth/AuthProvider';
 
 import { CartContext, type CartContextValue, getOfferPendingKey } from './context';
 import { CartDrawerProvider } from './drawer';
@@ -157,11 +160,26 @@ export function CartProvider({ cartPromise, children }: CartProviderProps) {
     });
   };
 
-  const addToCart: CartContextValue['addToCart'] = (
+  const auth = useAuthContext();
+  const router = useRouter();
+
+  const addToCart: CartContextValue['addToCart'] = async (
     seededCart,
-    { offerId, optimisticItem, quantity, countryCode, metadata }
-  ) =>
-    mutate(
+    { offerId, optimisticItem, quantity, countryCode, metadata, buyNow }
+  ) => {
+    if (auth && !(await auth.ensureLoggedIn())) {
+      auth.requireLogin({
+        kind: 'cart',
+        offerId,
+        quantity,
+        countryCode,
+        metadata,
+        optimisticItem,
+        buyNow,
+      });
+      return false;
+    }
+    await mutate(
       seededCart,
       {
         currencyCode: optimisticItem?.currencyCode || seededCart?.currency_code || '',
@@ -182,6 +200,8 @@ export function CartProvider({ cartPromise, children }: CartProviderProps) {
         return result.cart ?? retrieveCart();
       }
     );
+    return true;
+  };
 
   const updateCartItem: CartContextValue['updateCartItem'] = (seededCart, lineId, quantity) =>
     mutate(seededCart, { lineId, quantity, type: 'update' }, lineId, () =>
@@ -190,6 +210,39 @@ export function CartProvider({ cartPromise, children }: CartProviderProps) {
 
   const removeCartItem: CartContextValue['removeCartItem'] = (seededCart, lineId) =>
     mutate(seededCart, { lineId, type: 'remove' }, lineId, () => apiDeleteLineItem(lineId));
+
+  // Replay a cart/Buy-Now intent that was gated behind the login popup and
+  // survived the post-login reload in sessionStorage.
+  const seedRef = useRef(seed);
+  seedRef.current = seed;
+  const addToCartRef = useRef(addToCart);
+  addToCartRef.current = addToCart;
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const intent = (event as CustomEvent<PendingIntent>).detail;
+      if (!intent || intent.kind !== 'cart') return;
+      void (async () => {
+        const seededCart = (await seedRef.current) ?? null;
+        const added = await addToCartRef.current(seededCart, {
+          offerId: intent.offerId,
+          quantity: intent.quantity,
+          countryCode: intent.countryCode,
+          metadata: intent.metadata,
+          optimisticItem: intent.optimisticItem,
+        }).catch(() => false);
+        if (!added) return;
+        if (intent.buyNow) {
+          router.push(`/${intent.countryCode}/checkout`);
+        } else {
+          toast.success({ title: 'Added to cart' });
+        }
+      })();
+    };
+    window.addEventListener(RESUME_INTENT_EVENT, handler);
+    return () => window.removeEventListener(RESUME_INTENT_EVENT, handler);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <CartContext.Provider

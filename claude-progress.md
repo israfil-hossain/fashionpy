@@ -4,6 +4,52 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail 12-up hover rail + arc transparency + rail price fix (2026-12-16)
+
+Studio rail now shows 12 across desktop / 4 mobile at the frozen previous
+rail height (slide `--slide-h`); hover/focus widens the slide 2× (flex-basis)
+so neighbours part like a real rail while the garment flips to front, and
+the price/CTA caption is an absolute overlay (no reserved space/shift).
+Rail price: offer amount falls back to `calculated_amount_without_tax`,
+per-field original-price merge, offer resolution whenever `cheapestPrice`
+unusable (`StudioRail.tsx`). Shoes/watch arcs fully transparent (section/
+card bg, border, shadow, glow, spot, ground shadow removed; stage-level
+multiply + brightness so off-white photos blend into the page).
+Evidence in SPEC-008 (2026-12-16 entry). Built storefront verified on :3100
+via Playwright (slide 120×304 @1440, hover 120→240px, mobile 98×180; arc
+computed styles transparent/none/0). Local DB has 1 rail item/tab and no
+priced rail product, so multi-item neighbour parting + priced caption not
+exercised locally. Uncommitted; concurrent checkout session edits in the
+same tree left untouched.
+
+## Session — Login-gated single-page checkout + thana fix (2026-12-16), SPEC-025 `in_progress`, branch `feat/login-gated-checkout`
+
+Owner reversed the guest flow: guests now hit a login popup (not a page
+bounce) on Add to cart / Buy Now / wishlist, the tapped action resumes
+after sign-in (pending intent in `sessionStorage`, replayed on the
+post-login reload; Google OAuth returns to the same page), and guest
+checkout redirects to login. Server backstop in the `addToCart` action.
+Thana selection bug fixed (metadata written as `upazila`, read as
+`thana` — new `checkout-address.ts` helper owns the mapping, unit-tested;
+`setAddresses` now requires division/district/thana). Save/Place-order
+spinners wired (`useFormStatus`; COD button never set submitting).
+Checkout rebuilt as one page (`OnePageCheckout`): Full Name/Phone/
+Division-District-Thana/Address all mandatory, COD preselected with
+other region providers listed dynamically, shipping auto-selected
+per seller inside the one-shot submit, summary with expandable
+shipping fee. BuyBox row: equal heights, wraps instead of clipping,
+Buy Now `#F6A65C`, Add to Cart `#e91e63`, both white text. WhatsApp
+number corrected to `8801843566251` (`data/support.ts` single source).
+
+- Evidence: unit 7/7 (new `checkout-address.spec`); root lint clean;
+  storefront build passes; tsc clean in touched files. Browser smoke
+  (built storefront :3001): wishlist gate popup ✓, guest checkout
+  redirect ✓, PDP button heights/colors + WhatsApp href ✓. Add-to-cart
+  click gate + logged-in place-order not exercised locally (no
+  purchasable BD offer/shipping in local DB). SPEC-025 addendum records
+  the supersession. Note: unrelated uncommitted Studio Rail/globals.css
+  edits from a concurrent session are in the same tree — left untouched.
+
 ## Session — Confirmed-page 404 + empty delivery recap fix (2026-12-15), SPEC-025 `in_progress`
 
 Automated the full guest flow on production (Playwright): home → PDP →

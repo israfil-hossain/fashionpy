@@ -52,10 +52,9 @@ export const OfferCard = ({
       imageUrl: product?.thumbnail,
       fromElement: event.currentTarget,
     })
-    flyToCartThen(source, openDrawer)
 
     try {
-      await addToCart({
+      const added = await addToCart({
         offerId: offer.id,
         quantity: 1,
         countryCode: locale,
@@ -74,6 +73,9 @@ export const OfferCard = ({
           },
         },
       })
+      if (added) {
+        flyToCartThen(source, openDrawer)
+      }
     } catch (error) {
       toast.error({
         title: "Error adding to cart",

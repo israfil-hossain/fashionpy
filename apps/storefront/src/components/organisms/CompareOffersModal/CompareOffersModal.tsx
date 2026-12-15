@@ -46,10 +46,9 @@ export const CompareOffersModal = ({
       fromElement: event.currentTarget,
     })
     onClose()
-    flyToCartThen(source, openDrawer)
 
     try {
-      await addToCart({
+      const added = await addToCart({
         offerId: offer.id,
         quantity: 1,
         countryCode: locale,
@@ -68,6 +67,9 @@ export const CompareOffersModal = ({
           },
         },
       })
+      if (added) {
+        flyToCartThen(source, openDrawer)
+      }
     } catch (error) {
       toast.error({
         title: "Error adding to cart",

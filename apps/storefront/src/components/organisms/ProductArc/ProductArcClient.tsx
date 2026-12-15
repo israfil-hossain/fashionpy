@@ -30,8 +30,6 @@ import type { ProductArcItem, ProductArcKind } from '@/types/product-arc';
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 const pad = (value: number) => String(value).padStart(2, '0');
 
-const GLOWS = ['#e5eadb', '#f3e3de', '#ececec', '#f1e4df', '#e2e2e2', '#f1ffc4', '#dfe5ff'];
-
 const titleLines = (title: string): string[] => {
   const lines: string[] = [];
   for (const word of title.split(' ')) {
@@ -62,8 +60,6 @@ export const ProductArcClient = ({
   const rootRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const arcPathRef = useRef<SVGPathElement>(null);
-  const spotRef = useRef<HTMLDivElement>(null);
-  const glowRef = useRef<HTMLDivElement>(null);
   const tagRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -197,13 +193,6 @@ export const ProductArcClient = ({
     arcPathRef.current?.setAttribute('d', d);
 
     const centre = pos(0, metrics);
-    const spot = spotRef.current;
-    if (spot) {
-      const sd = iw * 1.5;
-      spot.style.width = `${sd}px`;
-      spot.style.height = `${sd}px`;
-      spot.style.transform = `translate(${centre.x - sd / 2}px,${centre.y - sd / 2}px)`;
-    }
     const tag = tagRef.current;
     if (tag) {
       // Anchor the price tag just below the centred (focused) product:
@@ -213,7 +202,6 @@ export const ProductArcClient = ({
       tag.style.left = `${centre.x}px`;
       tag.style.top = `${productBottom + 14}px`;
     }
-    if (glowRef.current) glowRef.current.style.top = `${centre.y}px`;
   }, [kind, pos]);
 
   const goTo = useCallback(
@@ -363,10 +351,6 @@ export const ProductArcClient = ({
   }, []);
 
   useEffect(() => {
-    const glow = glowRef.current;
-    if (glow) {
-      glow.style.background = `radial-gradient(closest-side, ${GLOWS[activeIndex % GLOWS.length]}, transparent)`;
-    }
     tagRef.current?.animate(
       [
         { transform: 'translate(-50%, 10px) scale(0.9)', opacity: 0 },
@@ -459,7 +443,9 @@ export const ProductArcClient = ({
         }
       }
     })
-      .then(() => showToast(`${activeItem.title} added to bag`))
+      .then((added) => {
+        if (added) showToast(`${activeItem.title} added to bag`);
+      })
       .catch(() => showToast('Could not add this item to the bag'));
   };
 
@@ -509,7 +495,6 @@ export const ProductArcClient = ({
           if (e.key === 'ArrowLeft') goTo(mod(Math.round(targetRef.current), count) - 1);
         }}
       >
-        <div ref={glowRef} className="product-arc__glow" aria-hidden="true" />
         <svg className="product-arc__arc" aria-hidden="true">
           <path ref={arcPathRef} d="" />
         </svg>
@@ -533,7 +518,6 @@ export const ProductArcClient = ({
         </div>
 
         <div ref={stageRef} className="product-arc__stage">
-          <div ref={spotRef} className="product-arc__spot" aria-hidden="true" />
           {items.map((item, i) => (
             <div
               key={item.id}
@@ -563,7 +547,6 @@ export const ProductArcClient = ({
                   </div>
                 )}
               </div>
-              <div className="product-arc__shadow" aria-hidden="true" />
             </div>
           ))}
         </div>

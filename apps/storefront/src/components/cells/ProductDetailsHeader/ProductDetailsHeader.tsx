@@ -146,16 +146,18 @@ export const ProductDetailsHeader = ({
       ),
       fromElement: event.currentTarget,
     })
-    flyToCartThen(source, openDrawer)
     setQuantity(1)
 
     try {
-      await addToCart({
+      const added = await addToCart({
         offerId: winnerOffer.id,
         quantity: selectedQuantity,
         countryCode: locale,
         optimisticItem: { item: storeCartLineItem, currencyCode: offerCurrency },
       })
+      if (added) {
+        flyToCartThen(source, openDrawer)
+      }
     } catch (error) {
       toast.error({
         title: "Error adding to cart",

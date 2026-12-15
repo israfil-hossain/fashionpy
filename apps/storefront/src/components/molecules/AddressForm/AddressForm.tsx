@@ -11,6 +11,7 @@ import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
 import CountrySelect from '@/components/cells/CountrySelect/CountrySelect';
 import { BangladeshLocationSelects, type BangladeshLocationValues } from '@/components/molecules/BangladeshLocationSelects/BangladeshLocationSelects';
 import { addCustomerAddress, updateCustomerAddress } from '@/lib/data/customer';
+import { toLocationMetadata } from '@/lib/helpers/checkout-address';
 
 import { AddressFormData, addressSchema } from './schema';
 
@@ -54,7 +55,6 @@ const Form: FC<Props> = ({ regions, handleClose }) => {
     handleSubmit,
     register,
     setValue,
-    getValues,
     formState: { errors },
     watch
   } = useFormContext();
@@ -63,7 +63,7 @@ const Form: FC<Props> = ({ regions, handleClose }) => {
     countries: regions.flatMap(region => region.countries)
   };
 
-  const metadata = getValues('metadata') as { thana?: string } | undefined;
+  const metadata = watch('metadata') as { thana?: string } | undefined;
   const locationValues: BangladeshLocationValues = {
     division: watch('province') || '',
     district: watch('city') || '',
@@ -73,7 +73,7 @@ const Form: FC<Props> = ({ regions, handleClose }) => {
   const handleLocationChange = (values: BangladeshLocationValues) => {
     setValue('province', values.division, { shouldValidate: true });
     setValue('city', values.district, { shouldValidate: true });
-    setValue('metadata', values, { shouldValidate: true });
+    setValue('metadata', toLocationMetadata(values), { shouldValidate: true });
   };
 
   const submit = async (data: FieldValues) => {

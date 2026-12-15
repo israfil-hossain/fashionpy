@@ -1,13 +1,10 @@
 import { Suspense } from 'react';
 
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import PaymentWrapper from '@/components/organisms/PaymentContainer/PaymentWrapper';
-import { CartAddressSection } from '@/components/sections/CartAddressSection/CartAddressSection';
-import CartPaymentSection from '@/components/sections/CartPaymentSection/CartPaymentSection';
-import CartReview from '@/components/sections/CartReview/CartReview';
-import CartShippingMethodsSection from '@/components/sections/CartShippingMethodsSection/CartShippingMethodsSection';
+import { OnePageCheckout } from '@/components/sections/OnePageCheckout/OnePageCheckout';
 import { retrieveCart } from '@/lib/data/cart';
 import { retrieveCustomer } from '@/lib/data/customer';
 import { listCartShippingMethods } from '@/lib/data/fulfillment';
@@ -22,21 +19,38 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }
 };
 
-export default function CheckoutPage() {
+const checkoutSteps = ['Shopping', 'Cart', 'Checkout'];
+
+export default function CheckoutPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
   return (
     <Suspense
       fallback={<div className="container flex items-center justify-center" data-testid="checkout-page-loading">Loading...</div>}
     >
-      <CheckoutPageContent />
+      <CheckoutPageContent params={params} />
     </Suspense>
   );
 }
 
-async function CheckoutPageContent() {
+async function CheckoutPageContent({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
   const [cart, customer] = await Promise.all([
     retrieveCart(),
     retrieveCustomer()
   ]);
+
+  // Login is required to buy: guests are sent to sign in and returned to
+  // checkout (their cart transfers to the account on login).
+  if (!customer) {
+    redirect(`/${locale}/login?redirect=${encodeURIComponent(`/${locale}/checkout`)}`);
+  }
 
   if (!cart) {
     return notFound();
@@ -45,9 +59,7 @@ async function CheckoutPageContent() {
   const [shippingMethods, paymentMethods, loyalty] = await Promise.all([
     listCartShippingMethods(cart.id, false),
     listCartPaymentMethods(cart.region?.id ?? ''),
-    customer
-      ? getLoyaltySummary()
-      : Promise.resolve({ account: null, available_points: 0 })
+    getLoyaltySummary().catch(() => ({ account: null, available_points: 0 }))
   ]);
   const { available_points } = loyalty;
 
@@ -82,31 +94,33 @@ async function CheckoutPageContent() {
           )
         }}
       />
-      <main className="container" data-testid="checkout-page">
-        <div className="grid gap-8 lg:grid-cols-11">
-          <div className="flex flex-col gap-4 lg:col-span-6" data-testid="checkout-steps-container">
-            <CartAddressSection
-              cart={cart}
-              customer={customer}
-            />
-            <CartShippingMethodsSection
-              cart={cart}
-              availableShippingMethods={shippingMethods as any}
-            />
-            <CartPaymentSection
-              cart={cart}
-              availablePaymentMethods={paymentMethods}
-            />
-          </div>
-
-          <div className="lg:col-span-5" data-testid="checkout-review-container">
-            <CartReview
-              cart={cart}
-              isLoggedIn={!!customer}
-              availablePoints={available_points}
-            />
-          </div>
+      <main className="container pb-10" data-testid="checkout-page">
+        <div
+          className="mb-6 mt-2 flex items-start justify-between"
+          aria-label="Checkout progress"
+          data-testid="checkout-steps"
+        >
+          {checkoutSteps.map((label, index) => (
+            <div key={label} className={index < checkoutSteps.length - 1 ? 'flex flex-1 items-start' : 'flex items-start'}>
+              <div className="flex flex-col items-center gap-1">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e91e63] text-xs font-semibold text-white">
+                  {index + 1}
+                </span>
+                <span className="text-[11px] text-gray-700">{label}</span>
+              </div>
+              {index < checkoutSteps.length - 1 && (
+                <span className="mx-2 mt-3.5 h-1.5 flex-1 rounded-full bg-[#e91e63]" aria-hidden />
+              )}
+            </div>
+          ))}
         </div>
+        <OnePageCheckout
+          cart={cart}
+          customer={customer}
+          availableShippingMethods={shippingMethods as any}
+          availablePaymentMethods={paymentMethods}
+          availablePoints={available_points}
+        />
       </main>
     </PaymentWrapper>
   );

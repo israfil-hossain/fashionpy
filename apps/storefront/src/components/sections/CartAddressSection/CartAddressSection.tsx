@@ -5,6 +5,7 @@ import { setAddresses } from "@/lib/data/cart"
 import compareAddresses from "@/lib/helpers/compare-addresses"
 import { HttpTypes } from "@medusajs/types"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useFormStatus } from "react-dom"
 import { useEffect, useState } from "react"
 import { Button } from '@/components/atoms/Button/Button';
 import ErrorMessage from "@/components/molecules/ErrorMessage/ErrorMessage"
@@ -12,6 +13,21 @@ import Spinner from "@/icons/spinner"
 import ShippingAddress from "@/components/organisms/ShippingAddress/ShippingAddress"
 import { CheckCircleSolid } from "@medusajs/icons"
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
+
+const SaveAddressButton = () => {
+  const { pending } = useFormStatus()
+  return (
+    <Button
+      className="mt-6"
+      data-testid="submit-address-button"
+      variant="tonal"
+      loading={pending}
+      disabled={pending}
+    >
+      {pending ? "Saving…" : "Save"}
+    </Button>
+  )
+}
 
 export const CartAddressSection = ({
   cart,
@@ -87,13 +103,7 @@ export const CartAddressSection = ({
               onChange={toggleSameAsBilling}
               cart={cart}
             />
-            <Button
-              className="mt-6"
-              data-testid="submit-address-button"
-              variant="tonal"
-            >
-              Save
-            </Button>
+            <SaveAddressButton />
             <ErrorMessage
               error={message}
               data-testid="address-error-message"

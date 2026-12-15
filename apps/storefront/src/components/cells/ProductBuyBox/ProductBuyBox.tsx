@@ -296,13 +296,18 @@ export const ProductBuyBox = ({
       : null
 
     try {
-      await addToCart({
+      const added = await addToCart({
         offerId: winnerOffer.id,
         quantity: selectedQuantity,
         countryCode: locale,
         metadata: customizationMetadata,
         optimisticItem: { item: storeCartLineItem, currencyCode: offerCurrency },
+        buyNow: !showCartDrawer,
       })
+      if (!added) {
+        // Guest gated to the login popup — resume runs after sign-in.
+        return false
+      }
       trackEvent("add_to_cart", {
         currency: offerCurrency,
         value: total * selectedQuantity,
@@ -534,17 +539,17 @@ export const ProductBuyBox = ({
       )}
 
       {hasOffer || isSelectionMissing ? (
-        <div className="mb-4 flex gap-2">
+        <div className="mb-4 flex flex-wrap items-stretch gap-2">
           <div
             aria-label="Item quantity"
             role="group"
-            className="flex shrink-0 items-center rounded-sm border"
+            className="flex h-12 shrink-0 items-center rounded-sm border"
             data-testid="product-quantity-picker"
           >
             <button
               type="button"
               aria-label="Decrease quantity"
-              className="flex h-full w-10 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-full w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
               disabled={isAddToCartDisabled || selectedQuantity <= 1}
               onClick={() => setQuantity(Math.max(1, selectedQuantity - 1))}
               data-testid="product-quantity-decrease"
@@ -554,7 +559,7 @@ export const ProductBuyBox = ({
             <span
               aria-live="polite"
               role="status"
-              className="label-md w-8 text-center tabular-nums"
+              className="label-md w-5 text-center tabular-nums"
               data-testid="product-quantity-value"
             >
               {selectedQuantity}
@@ -562,7 +567,7 @@ export const ProductBuyBox = ({
             <button
               type="button"
               aria-label="Increase quantity"
-              className="flex h-full w-10 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-full w-7 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40"
               disabled={isAddToCartDisabled || selectedQuantity >= maxQuantity}
               onClick={() =>
                 setQuantity(Math.min(maxQuantity, selectedQuantity + 1))
@@ -577,7 +582,7 @@ export const ProductBuyBox = ({
             onClick={() => void handleBuyNow()}
             disabled={isAddToCartDisabled || isAddingItem}
             loading={isAddingItem}
-            className="hidden w-full justify-center py-3 uppercase lg:flex"
+            className="hidden h-12 min-w-24 flex-1 basis-24 items-center justify-center whitespace-nowrap bg-[#F6A65C] px-2 text-xs font-semibold uppercase leading-none tracking-tight text-white hover:bg-[#F6A65C]/90 lg:flex"
             size="large"
             data-testid="product-buy-now-button-desktop"
           >
@@ -587,7 +592,7 @@ export const ProductBuyBox = ({
             onClick={event => void addSelectedOffer(true, event)}
             disabled={isAddToCartDisabled || isAddingItem}
             loading={isAddingItem}
-            className="hidden w-full justify-center py-3 uppercase lg:flex"
+            className="hidden h-12 min-w-24 flex-1 basis-24 items-center justify-center whitespace-nowrap bg-[#e91e63] px-2 text-xs font-semibold uppercase leading-none tracking-tight text-white hover:bg-[#e91e63]/90 lg:flex"
             size="large"
             data-testid="product-add-to-cart-button"
           >
@@ -701,7 +706,7 @@ export const ProductBuyBox = ({
             disabled={
               (!isSelectionMissing && isAddToCartDisabled) || isAddingItem
             }
-            className="h-11 shrink-0 rounded-full border border-[rgb(var(--brand-200))] bg-white px-4 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--brand-600))] shadow-sm transition-all hover:bg-[rgb(var(--brand-50))]"
+            className="h-11 shrink-0 rounded-full bg-[#F6A65C] px-4 text-xs font-semibold uppercase tracking-wide text-white shadow-sm transition-all hover:bg-[#F6A65C]/90"
             data-testid="product-buy-now-button"
           >
             Buy now
@@ -717,7 +722,7 @@ export const ProductBuyBox = ({
               (!isSelectionMissing && isAddToCartDisabled) || isAddingItem
             }
             loading={isAddingItem}
-            className="h-11 shrink-0 rounded-full bg-gradient-to-r from-[rgb(var(--brand-500))] to-[#e2578c] px-4 text-xs font-semibold uppercase tracking-wide text-white shadow-lg transition-all hover:brightness-105"
+            className="h-11 shrink-0 rounded-full bg-[#e91e63] px-4 text-xs font-semibold uppercase tracking-wide text-white shadow-lg transition-all hover:bg-[#e91e63]/90"
             data-testid="product-mobile-add-to-cart-button"
           >
             {ctaLabel}

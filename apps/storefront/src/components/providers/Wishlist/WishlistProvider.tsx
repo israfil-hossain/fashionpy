@@ -61,13 +61,10 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const router = useRouter()
   const [customerId, setCustomerId] = useState<string | null>(null)
   const [productIds, setProductIds] = useState<string[]>([])
-  const [guestProductIds, setGuestProductIds] = useState<string[]>([])
   const [loaded, setLoaded] = useState(false)
   const mergedForRef = useRef<string | null>(null)
 
   useEffect(() => {
-    setGuestProductIds(readGuestIds())
-
     let cancelled = false
 
     getWishlistState()
@@ -88,16 +85,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const setWishlisted = useCallback(
     (productId: string, wishlisted: boolean) => {
-      if (!customerId) {
-        const next = wishlisted
-          ? guestProductIds.includes(productId)
-            ? guestProductIds
-            : [...guestProductIds, productId]
-          : guestProductIds.filter(id => id !== productId)
-        setGuestProductIds(next)
-        writeGuestIds(next)
-        return
-      }
+      // Login is required to wishlist; guests never reach this (the button
+      // gates them to the login popup first).
+      if (!customerId) return
       setProductIds(ids =>
         wishlisted
           ? ids.includes(productId)
@@ -106,7 +96,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           : ids.filter(id => id !== productId)
       )
     },
-    [customerId, guestProductIds]
+    [customerId]
   )
 
   // Guests wishlist locally; once signed in, merge those ids into the
@@ -134,7 +124,6 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       }
       if (cancelled) return
       writeGuestIds([])
-      setGuestProductIds([])
       router.refresh()
     })()
 
@@ -148,11 +137,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const toggle = useCallback(
     async (productId: string) => {
       if (!loaded) return
-      if (!customerId) {
-        const wasWishlisted = isWishlistedProduct(guestProductIds, productId)
-        setWishlisted(productId, !wasWishlisted)
-        return
-      }
+      if (!customerId) return
 
       const wasWishlisted = isWishlistedProduct(productIds, productId)
       setWishlisted(productId, !wasWishlisted)
@@ -175,20 +160,20 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         console.error(error)
       }
     },
-    [customerId, guestProductIds, loaded, productIds, router, setWishlisted]
+    [customerId, loaded, productIds, router, setWishlisted]
   )
 
   const value = useMemo(
     () => ({
       customerId,
-      productIds: customerId ? productIds : guestProductIds,
+      productIds,
       loaded,
       isWishlisted: (productId: string) =>
-        isWishlistedProduct(customerId ? productIds : guestProductIds, productId),
+        isWishlistedProduct(productIds, productId),
       setWishlisted,
       toggle,
     }),
-    [customerId, guestProductIds, loaded, productIds, setWishlisted, toggle]
+    [customerId, loaded, productIds, setWishlisted, toggle]
   )
 
   return (

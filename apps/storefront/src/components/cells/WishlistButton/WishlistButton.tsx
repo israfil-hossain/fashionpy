@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { HttpTypes } from '@medusajs/types'
 
 import { Button } from '@/components/atoms'
 import { useWishlistContext } from '@/components/providers'
+import { RESUME_INTENT_EVENT, useAuthContext, type PendingIntent } from '@/components/providers/Auth/AuthProvider'
 import { HeartFilledIcon, HeartIcon } from '@/icons'
 import { addWishlistItem, removeWishlistItem } from '@/lib/data/wishlist'
 import { cn } from '@/lib/utils'
@@ -25,6 +26,7 @@ export const WishlistButton = ({
 }) => {
   const router = useRouter()
   const context = useWishlistContext()
+  const auth = useAuthContext()
   const [isWishlistAdding, setIsWishlistAdding] = useState(false)
   const [localWishlisted, setLocalWishlisted] = useState<boolean | undefined>(
     undefined
@@ -51,16 +53,13 @@ export const WishlistButton = ({
     if (!usesProps && !context?.loaded) return
 
     if (!hasUser) {
-      // Guests wishlist locally (merged into the account at sign-in) —
-      // never bounce them to login just for tapping the heart.
-      if (usesProps) {
-        const next = !isWishlisted
-        setLocalWishlisted(next)
-        context?.setWishlisted(productId, next)
-      } else {
-        await context?.toggle(productId)
+      // Login is required to wishlist: guests get the popup, and the tap
+      // replays after sign-in (see the resume listener below).
+      const loggedIn = auth ? await auth.ensureLoggedIn() : false
+      if (!loggedIn) {
+        auth?.requireLogin({ kind: 'wishlist', productId })
+        return
       }
-      return
     }
 
     if (!usesProps) {
@@ -93,6 +92,23 @@ export const WishlistButton = ({
       setIsWishlistAdding(false)
     }
   }
+
+  // Replay a wishlist tap that was gated behind the login popup and
+  // survived the post-login reload in sessionStorage.
+  const handleClickRef = useRef(handleClick)
+  handleClickRef.current = handleClick
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const intent = (event as CustomEvent<PendingIntent>).detail
+      if (!intent || intent.kind !== 'wishlist' || intent.productId !== productId) return
+      void handleClickRef.current({
+        preventDefault: () => undefined,
+        stopPropagation: () => undefined,
+      } as MouseEvent<HTMLButtonElement>)
+    }
+    window.addEventListener(RESUME_INTENT_EVENT, handler)
+    return () => window.removeEventListener(RESUME_INTENT_EVENT, handler)
+  }, [productId])
 
   return (
     <Button

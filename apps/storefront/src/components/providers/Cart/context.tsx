@@ -10,10 +10,13 @@ interface AddToCartParams {
   optimisticItem?: { currencyCode: string; item: StoreCartLineItemOptimisticUpdate };
   quantity: number;
   metadata?: Record<string, unknown>;
+  /** Buy Now path: after a gated guest logs in, resume goes straight to checkout. */
+  buyNow?: boolean;
 }
 
 export interface CartContextValue {
-  addToCart: (seededCart: Cart | null, params: AddToCartParams) => Promise<void>;
+  /** Resolves false when a guest was gated to the login popup (nothing added). */
+  addToCart: (seededCart: Cart | null, params: AddToCartParams) => Promise<boolean>;
   cartPromise: Promise<Cart | null>;
   isAddingItem: boolean;
   isRemovingItem: boolean;

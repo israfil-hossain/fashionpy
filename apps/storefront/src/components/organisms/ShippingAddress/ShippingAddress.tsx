@@ -7,6 +7,7 @@ import AddressSelect from "@/components/cells/AddressSelect/AddressSelect"
 import CountrySelect from "@/components/cells/CountrySelect/CountrySelect"
 import { usePathname } from "next/navigation"
 import { BangladeshLocationSelects, type BangladeshLocationValues } from "@/components/molecules/BangladeshLocationSelects/BangladeshLocationSelects"
+import { fromLocationMetadata, toLocationMetadata } from "@/lib/helpers/checkout-address"
 
 const ShippingAddress = ({
   customer,
@@ -67,20 +68,21 @@ const ShippingAddress = ({
   )
 
   const locationValues = useMemo<BangladeshLocationValues>(() => {
-    let thana = ""
+    let metadata: { division?: string; district?: string; thana?: string } = {}
     try {
-      const metadata = JSON.parse(
-        formData["shipping_address.metadata"] || "{}"
-      ) as { thana?: string }
-      thana = metadata.thana || ""
+      metadata = JSON.parse(formData["shipping_address.metadata"] || "{}")
     } catch {
-      thana = ""
+      metadata = {}
     }
 
     return {
       division: formData["shipping_address.province"] || "",
       district: formData["shipping_address.city"] || "",
-      upazila: thana,
+      upazila: fromLocationMetadata({
+        division: metadata.division || "",
+        district: metadata.district || "",
+        thana: metadata.thana || "",
+      }).upazila,
     }
   }, [
     formData["shipping_address.province"],
@@ -93,7 +95,7 @@ const ShippingAddress = ({
       ...prevState,
       "shipping_address.province": values.division,
       "shipping_address.city": values.district,
-      "shipping_address.metadata": JSON.stringify(values),
+      "shipping_address.metadata": JSON.stringify(toLocationMetadata(values)),
     }))
   }
 
@@ -114,11 +116,13 @@ const ShippingAddress = ({
         "shipping_address.city": address?.city || "",
         "shipping_address.country_code": address?.country_code || "bd",
         "shipping_address.province": address?.province || "",
-        "shipping_address.metadata": JSON.stringify({
-          division: address?.province || "",
-          district: address?.city || "",
-          thana: metadata.thana || "",
-        }),
+        "shipping_address.metadata": JSON.stringify(
+          toLocationMetadata({
+            division: address?.province || "",
+            district: address?.city || "",
+            upazila: metadata.thana || "",
+          })
+        ),
         "shipping_address.phone": address?.phone || "",
       }))
 

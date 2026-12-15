@@ -17,7 +17,13 @@ import { GoogleIcon } from '@/icons';
 
 import { LoginFormData, loginFormSchema } from './schema';
 
-export const LoginForm = () => {
+export const LoginForm = ({
+  onSuccess,
+  modal = false
+}: {
+  onSuccess?: () => void | Promise<void>;
+  modal?: boolean;
+}) => {
   const methods = useForm<LoginFormData>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: {
@@ -28,12 +34,18 @@ export const LoginForm = () => {
 
   return (
     <FormProvider {...methods}>
-      <Form />
+      <Form onSuccess={onSuccess} modal={modal} />
     </FormProvider>
   );
 };
 
-const Form = () => {
+const Form = ({
+  onSuccess,
+  modal = false
+}: {
+  onSuccess?: () => void | Promise<void>;
+  modal?: boolean;
+}) => {
   const [isAuthError, setIsAuthError] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const {
@@ -58,6 +70,12 @@ const Form = () => {
 
     if (res.success) {
       await transferCart().catch(() => undefined);
+      if (onSuccess) {
+        // Login modal: the caller decides what happens next (close +
+        // resume the blocked action) instead of navigating away.
+        await onSuccess();
+        return;
+      }
       // Full navigation so the server layout re-renders with the fresh
       // session — the client router can otherwise reuse the cached
       // logged-out layout (SPEC-011 chatbot gate depends on it).
@@ -72,7 +90,10 @@ const Form = () => {
   const submitGoogle = async () => {
     setIsGoogleSubmitting(true);
     try {
-      const res = await loginWithGoogle(returnTo ?? undefined);
+      // Modal: OAuth leaves the page, so return to wherever the buyer was
+      // when they were gated (their pending intent survives in sessionStorage).
+      const target = modal ? window.location.pathname : (returnTo ?? undefined);
+      const res = await loginWithGoogle(target);
 
       if (res.success && 'location' in res && res.location) {
         window.location.href = res.location;
@@ -101,25 +122,23 @@ const Form = () => {
 
   const authMessage = getAuthMessage();
 
-  return (
-    <main
-      className="container"
-      data-testid="login-page"
-    >
-      <div className="mx-auto mt-6 w-full max-w-xl space-y-4">
-        {authMessage && (
-          <Alert
-            title={authMessage}
-            className="w-full"
-            icon
-            data-testid="login-auth-alert"
-          />
-        )}
-        <div
-          className="rounded-sm border p-4"
-          data-testid="login-form-container"
-        >
-          <h1 className="heading-md mb-8 uppercase text-primary">Log in</h1>
+  const alert = authMessage ? (
+    <Alert
+      title={authMessage}
+      className="w-full"
+      icon
+      data-testid="login-auth-alert"
+    />
+  ) : null;
+
+  const content = (
+    <>
+      {alert}
+      <div
+        className="rounded-sm border p-4"
+        data-testid="login-form-container"
+      >
+        <h1 className="heading-md mb-8 uppercase text-primary">Log in</h1>
           <form
             onSubmit={handleSubmit(submit)}
             data-testid="login-form"
@@ -189,27 +208,50 @@ const Form = () => {
           </Button>
         </div>
 
-        <div className="rounded-sm border p-4">
-          <h2 className="heading-md mb-4 uppercase text-primary">
-            Don&apos;t have an account yet?
-          </h2>
-          <Link
-            href={
-              returnTo
-                ? `/register?redirect=${encodeURIComponent(returnTo)}`
-                : '/register'
-            }
-            data-testid="login-register-link"
-          >
-            <Button
-              variant="tonal"
-              className="mt-8 flex w-full justify-center uppercase"
+        {modal && (
+          <p className="label-md text-secondary">
+            Don&apos;t have an account yet?{' '}
+            <Link
+              href={`/register?redirect=${encodeURIComponent(typeof window !== 'undefined' ? window.location.pathname : '/')}`}
+              className="text-action-on-secondary uppercase"
+              data-testid="login-modal-register-link"
             >
               Create account
-            </Button>
-          </Link>
-        </div>
-      </div>
+            </Link>
+          </p>
+        )}
+        {!modal && (
+          <div className="rounded-sm border p-4">
+            <h2 className="heading-md mb-4 uppercase text-primary">
+              Don&apos;t have an account yet?
+            </h2>
+            <Link
+              href={
+                returnTo
+                  ? `/register?redirect=${encodeURIComponent(returnTo)}`
+                  : '/register'
+              }
+              data-testid="login-register-link"
+            >
+              <Button
+                variant="tonal"
+                className="mt-8 flex w-full justify-center uppercase"
+              >
+                Create account
+              </Button>
+            </Link>
+          </div>
+        )}
+    </>
+  );
+
+  if (modal) {
+    return <div className="space-y-4">{content}</div>;
+  }
+
+  return (
+    <main className="container" data-testid="login-page">
+      <div className="mx-auto mt-6 w-full max-w-xl space-y-4">{content}</div>
     </main>
   );
 };

@@ -204,6 +204,13 @@ export async function addToCart({
       return { ok: false, error: 'Missing offer ID when adding to cart' };
     }
 
+    // Login is required to buy: guests are gated in the UI, and the server
+    // action refuses unauthenticated adds as a backstop.
+    const authHeaders = await getAuthHeaders();
+    if (!('authorization' in authHeaders)) {
+      return { ok: false, error: 'Please log in to add items to your cart' };
+    }
+
     const cart = await getOrSetCart(countryCode);
 
     if (!cart) {
@@ -554,6 +561,36 @@ export async function setAddresses(
 
     const countryCode =
       (formData.get('shipping_address.country_code') as string) || 'bd';
+
+    const requireField = (name: string, label: string) => {
+      const value = formData.get(name);
+      return typeof value === 'string' && value.trim()
+        ? null
+        : `Please enter your ${label}.`;
+    };
+
+    const thana =
+      metadata && typeof metadata.thana === 'string'
+        ? metadata.thana.trim()
+        : '';
+    const missingLocation = !formData.get('shipping_address.province')
+      ? 'Please select your division.'
+      : !formData.get('shipping_address.city')
+        ? 'Please select your district.'
+        : !thana
+          ? 'Please select your thana / upazila.'
+          : null;
+    if (missingLocation) {
+      return missingLocation;
+    }
+
+    const missingBasic =
+      requireField('shipping_address.first_name', 'full name') ||
+      requireField('shipping_address.address_1', 'address');
+    if (missingBasic) {
+      return missingBasic;
+    }
+
     const phoneRaw = formData.get('shipping_address.phone');
     const phone = typeof phoneRaw === 'string' ? phoneRaw.trim() : '';
 

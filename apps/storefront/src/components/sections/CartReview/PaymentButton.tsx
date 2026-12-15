@@ -202,7 +202,8 @@ const ManualTestPaymentButton = ({
   }
 
   const handlePayment = () => {
-    onPaymentCompleted()
+    setSubmitting(true)
+    void onPaymentCompleted()
   }
 
   return (
