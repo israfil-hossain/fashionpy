@@ -24,9 +24,9 @@
     }
   },
   "scripts": {
-    "build": "node init && rm -rf .medusa && tsc --declaration --outDir .medusa/server",
+    "build": "rm -rf .medusa && tsc --declaration --outDir .medusa/server",
     "test": "jest --passWithNoTests",
-    "dev": "node init && medusa plugin:develop",
+    "dev": "medusa plugin:develop",
     "prepublishOnly": "tsc --declaration --outDir .medusa/server"
   },
   "peerDependencies": {
