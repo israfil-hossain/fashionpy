@@ -4,6 +4,46 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Easy COD checkout: phone-first guest flow (2026-12-15), SPEC-025 `in_progress`
+
+Phone is now the checkout identity and guests can order COD end to end
+(Phase 3 SSLCommerz deferred by owner). Storefront: BD phone
+required+validated (`lib/helpers/bangladesh-phone.ts`, enforced in the
+form, the address-completeness gate, the `setAddresses` server action —
+which also normalizes to `+880…` and sends blank email/postal as null —
+and the saved-address/register schemas); postal code and email optional;
+login wall removed from Place order (`PaymentButton` now requires only
+the shipping phone); delivery auto-selects the first option per seller
+once a district is known; COD (`pp_cod`) preselected and listed first,
+Manual Payment hidden when COD exists (seed region now `pp_cod`-only —
+existing prod regions need the admin data tweak); ৳80/120 + COD promise
+on PDP teaser and cart summary (`DeliveryChargeNote`); cart cookie
+`SameSite=Lax`; login/register preserve `?redirect=` (register page
+bounce honours it too). PDP: default purchasable variant preselected,
+chips are local state (no router round-trip per tap) with unbuyable
+values greyed out, buy-box seller follows the winning offer, desktop
+Buy Now added, mobile bar scrolls to options when selection is missing,
+drawer opens only after a confirmed add, real add errors toasted,
+WhatsApp order link with product/variant/price context. Guests land on
+a public confirmation page (`/order/<og_id>/confirmed`): payable-at-door
+total, items, delivery address + phone recap, WhatsApp confirm link.
+Backend: `GET /store/order-groups/:id` now `allowUnauthenticated` with
+post-fetch ownership (guests see only customer-less groups, customers
+only their own; `customer_id` force-fetched for the check, stripped
+when unrequested); list route unchanged. Logged-in buyers still land
+on My Orders.
+
+- Evidence: phone vitest 3/3 (caught a trunk-0 normalization bug);
+  integration `http/order/store/order.spec` 6/6 incl. new guest-retrieve
+  + cross-customer 404 case (first run 4 failed → fixed
+  `allowUnauthenticated` + force-fetched `customer_id`); root lint 0;
+  storefront `next build` passes; core build passes; storefront tsc only
+  baseline noise in touched files. Browser click-flow not exercised
+  (local DB has no BD seller shipping options) — SPEC-025 stays
+  `in_progress` pending that smoke. Note: the first implementation was
+  lost when the tree was reset to `main` between sessions and was
+  re-applied on `feat/easy-cod-checkout`.
+
 ## Session — MCP setup screens in admin + vendor (2026-11-28), `main`
 
 The commerce MCP from `8c89f9d66` had no dashboard surface at all. Added a

@@ -39,9 +39,31 @@ const CartPaymentSection = ({
   const [error, setError] = useState<string | null>(null);
   const [cardBrand, setCardBrand] = useState<string | null>(null);
   const [cardComplete, setCardComplete] = useState(false);
+  // SPEC-025: Cash on Delivery is the BD default — preselect it when the
+  // region offers it so the buyer only confirms, and list it first.
+  const hasCod = (availablePaymentMethods ?? []).some(m => m.id === 'pp_cod');
+  const orderedPaymentMethods = [
+    ...(availablePaymentMethods ?? []).filter(m => m.id === 'pp_cod'),
+    // `pp_system_default` (Manual Payment) is the same no-online-charge flow
+    // as COD; showing both only confuses BD buyers. COD wins when present.
+    ...(availablePaymentMethods ?? []).filter(
+      m => m.id !== 'pp_cod' && !(hasCod && m.id === 'pp_system_default')
+    )
+  ];
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
-    activeSession?.provider_id ?? ''
+    activeSession?.provider_id ??
+      orderedPaymentMethods[0]?.id ??
+      ''
   );
+
+  useEffect(() => {
+    if (!selectedPaymentMethod && orderedPaymentMethods[0]?.id) {
+      setSelectedPaymentMethod(orderedPaymentMethods[0].id);
+    }
+    // orderedPaymentMethods identity changes per render; only fill an
+    // untouched selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [availablePaymentMethods]);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -148,7 +170,7 @@ const CartPaymentSection = ({
                 value={selectedPaymentMethod}
                 onChange={(value: string) => setPaymentMethod(value)}
               >
-                {availablePaymentMethods.map(paymentMethod => (
+                {orderedPaymentMethods.map(paymentMethod => (
                   <div key={paymentMethod.id}>
                     {isStripeFunc(paymentMethod.id) ? (
                       <StripeCardContainer

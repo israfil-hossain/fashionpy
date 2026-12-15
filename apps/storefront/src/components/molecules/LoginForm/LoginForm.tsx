@@ -194,7 +194,11 @@ const Form = () => {
             Don&apos;t have an account yet?
           </h2>
           <Link
-            href="/register"
+            href={
+              returnTo
+                ? `/register?redirect=${encodeURIComponent(returnTo)}`
+                : '/register'
+            }
             data-testid="login-register-link"
           >
             <Button

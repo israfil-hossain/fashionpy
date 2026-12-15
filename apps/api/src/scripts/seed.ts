@@ -196,7 +196,11 @@ export default async function seedDemoData({ container }: ExecArgs) {
   const MARKETPLACE_REGION = {
     name: "Bangladesh",
     currency_code: "bdt",
-    payment_providers: ["pp_system_default", "pp_cod"],
+    // COD only (SPEC-025): pp_system_default ("Manual Payment") is the same
+    // no-online-charge flow and showing both confuses buyers. Existing
+    // regions keep their providers — remove pp_system_default from the BD
+    // region in admin there; the storefront also hides it when pp_cod exists.
+    payment_providers: ["pp_cod"],
   };
 
   let region;

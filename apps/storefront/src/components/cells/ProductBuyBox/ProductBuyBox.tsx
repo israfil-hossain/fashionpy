@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from '@/components/atoms/Button/Button';
 import { HttpTypes } from "@medusajs/types"
@@ -15,6 +15,7 @@ import {
   getOfferAmount,
   getOfferStock,
   getVariantOffers,
+  isPurchasable,
   StoreOffer,
 } from "@/lib/helpers/buybox"
 import { Chat } from "@/components/organisms/Chat/Chat"
@@ -27,6 +28,7 @@ import {
   type CustomizationValues,
 } from "@mercurjs/types"
 import { ProductCustomization } from "@/components/cells/ProductCustomization/ProductCustomization"
+import { whatsappHref } from "@/data/support"
 import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
@@ -100,17 +102,56 @@ export const ProductBuyBox = ({
   const onlyVariant =
     product.variants?.length === 1 ? product.variants[0] : undefined
 
+  // Local selection state (SPEC-025): chips switch instantly without a
+  // router round-trip per tap. Initialized from the URL so shared/deep
+  // links with ?size=…&color=… still land preselected.
+  const [localSelection, setLocalSelection] =
+    useState<Record<string, string>>(allSearchParams)
+  const preselectedRef = useRef(false)
+
   const selectedVariant = onlyVariant
     ? {
         ...optionsAsKeymap(onlyVariant.options ?? null),
-        ...allSearchParams,
+        ...localSelection,
       }
-    : allSearchParams
+    : localSelection
 
   const isSelectionMissing =
     requiredOptionKeys.length > 0 &&
     !onlyVariant &&
-    !requiredOptionKeys.every((key) => !!allSearchParams[key])
+    !requiredOptionKeys.every((key) => !!selectedVariant[key])
+
+  // Preselect the default purchasable variant once offers are known: the
+  // cheapest in-stock offer's variant, falling back to the cheapest priced
+  // variant. The buyer can change any chip in one tap; without this the
+  // primary CTA is dead until every option is picked by hunting.
+  useEffect(() => {
+    if (preselectedRef.current || onlyVariant || !product.variants?.length) {
+      return
+    }
+    if (!requiredOptionKeys.every((key) => !!localSelection[key])) {
+      const purchasable = product.variants
+        .map((variant) => {
+          const winner = getBuyboxWinner(getVariantOffers(offers, variant.id))
+          return winner && isPurchasable(winner)
+            ? { variant, amount: getOfferAmount(winner) ?? Infinity }
+            : null
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => !!entry)
+        .sort((a, b) => a.amount - b.amount)
+      const fallbackVariant = purchasable[0]?.variant ?? cheapestVariant
+      if (fallbackVariant) {
+        setLocalSelection(prev => ({
+          ...optionsAsKeymap(fallbackVariant.options ?? null),
+          ...prev,
+        }))
+      }
+    }
+    preselectedRef.current = true
+    // Runs once when offers settle; localSelection is read only for the
+    // initial URL-provided selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offers])
 
   const variantId =
     product.variants?.find(({ options }: { options: any }) =>
@@ -131,6 +172,11 @@ export const ProductBuyBox = ({
   const variantOffers = getVariantOffers(offers, variantId)
   const winnerOffer = getBuyboxWinner(variantOffers)
   const otherOffersCount = Math.max(variantOffers.length - 1, 0)
+
+  // The seller on screen must be the seller the buyer actually purchases
+  // from for the selected variant (previously the global winner was shown
+  // even after switching variant to another seller's offer).
+  const activeSeller = winnerOffer?.seller ?? seller
 
   const offerAmount = winnerOffer ? getOfferAmount(winnerOffer) : null
   const offerCurrency =
@@ -184,7 +230,7 @@ export const ProductBuyBox = ({
 
   const leadtimeDays =
     winnerOffer?.leadtime_to_ship ??
-    seller?.default_leadtime_to_ship ??
+    activeSeller?.default_leadtime_to_ship ??
     null
 
   const addSelectedOffer = async (showCartDrawer: boolean) => {
@@ -231,11 +277,6 @@ export const ProductBuyBox = ({
       metadata: { offer_id: winnerOffer.id, ...customizationMetadata },
     }
 
-    if (showCartDrawer) {
-      openDrawer()
-    }
-    setQuantity(1)
-
     try {
       await addToCart({
         offerId: winnerOffer.id,
@@ -244,11 +285,20 @@ export const ProductBuyBox = ({
         metadata: customizationMetadata,
         optimisticItem: { item: storeCartLineItem, currencyCode: offerCurrency },
       })
+      // Drawer opens only after the server confirms the add; quantity is
+      // reset only on success so a failure keeps the buyer's choice.
+      setQuantity(1)
+      if (showCartDrawer) {
+        openDrawer()
+      }
       return true
-    } catch {
+    } catch (error) {
       toast.error({
-        title: "Error adding to cart",
-        description: "This offer does not have the required inventory",
+        title: "Could not add to cart",
+        description:
+          error instanceof Error && error.message
+            ? error.message
+            : "Please try again. If it keeps failing, message us on WhatsApp.",
       })
       return false
     }
@@ -261,18 +311,24 @@ export const ProductBuyBox = ({
     }
   }
 
+  const scrollToVariants = () => {
+    document
+      .getElementById("product-variants")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
+
   return (
     <div
       className="border rounded-sm p-5 bg-primary sticky top-[112px]"
       data-testid="product-details-header"
     >
-      {seller && user && (
+      {activeSeller && user && (
         <button
           type="button"
           onClick={async () => {
             const result = await startOrderConversation({
               mode: "seller",
-              sellerId: seller.id,
+              sellerId: activeSeller.id,
             })
             if (result.success && result.conversationId) {
               router.push(`/${locale}/user/messages?c=${result.conversationId}`)
@@ -290,20 +346,20 @@ export const ProductBuyBox = ({
           Message seller
         </button>
       )}
-      {seller && (
+      {activeSeller && (
         <div
           className="mb-3 flex items-center gap-2 border-b pb-3"
           data-testid="product-buybox-store"
         >
-          <SellerAvatar photo={seller.logo || ""} size={28} alt={seller.name} />
+          <SellerAvatar photo={activeSeller.logo || ""} size={28} alt={activeSeller.name} />
           <LocalizedClientLink
-            href={`/sellers/${seller.handle}`}
+            href={`/sellers/${activeSeller.handle}`}
             className="label-md text-primary underline-offset-2 hover:underline"
             data-testid="product-buybox-store-link"
           >
-            {seller.name}
+            {activeSeller.name}
           </LocalizedClientLink>
-          {seller.is_premium && (
+          {activeSeller.is_premium && (
             <span className="label-sm rounded-xs bg-action-secondary px-1.5 py-0.5 text-action-on-secondary">
               Premium
             </span>
@@ -346,7 +402,7 @@ export const ProductBuyBox = ({
               className="label-sm mt-1 text-secondary"
               data-testid="product-price-unavailable"
             >
-              Not available in your region
+              Check back soon, or message the seller to ask about availability.
             </p>
           </div>
         </div>
@@ -400,7 +456,25 @@ export const ProductBuyBox = ({
       </div>
 
       {hasAnyPrice && (
-        <ProductVariants product={product} selectedVariant={selectedVariant} />
+        <ProductVariants
+          product={product}
+          selectedVariant={selectedVariant}
+          onSelectOption={(optionKey, value) =>
+            setLocalSelection(prev => ({ ...prev, [optionKey]: value }))
+          }
+          isOptionDisabled={(optionKey, value) => {
+            if (selectedVariant[optionKey] === value) return false
+            const candidate = { ...selectedVariant, [optionKey]: value }
+            return !product.variants?.some(variant => {
+              const matches = requiredOptionKeys.every(
+                key => !candidate[key] || candidate[key] === variant.options?.find(o => o.option?.title.toLowerCase() === key)?.value
+              )
+              if (!matches) return false
+              const winner = getBuyboxWinner(getVariantOffers(offers, variant.id))
+              return !!winner && isPurchasable(winner)
+            })
+          }}
+        />
       )}
 
       {customizationConfig && (
@@ -465,8 +539,19 @@ export const ProductBuyBox = ({
             </button>
           </div>
           <Button
+            variant="tonal"
+            onClick={() => void handleBuyNow()}
+            disabled={isAddToCartDisabled || isAddingItem}
+            loading={isAddingItem}
+            className="hidden w-full justify-center py-3 uppercase lg:flex"
+            size="large"
+            data-testid="product-buy-now-button-desktop"
+          >
+            Buy now
+          </Button>
+          <Button
             onClick={() => addSelectedOffer(true)}
-            disabled={isAddToCartDisabled}
+            disabled={isAddToCartDisabled || isAddingItem}
             loading={isAddingItem}
             className="hidden w-full justify-center py-3 uppercase lg:flex"
             size="large"
@@ -487,6 +572,24 @@ export const ProductBuyBox = ({
           </Button>
         </div>
       )}
+
+      <a
+        href={whatsappHref(
+          `Hi! I want to order:\n${product.title}${
+            selectedVariant && Object.keys(selectedVariant).length
+              ? `\nOptions: ${Object.entries(selectedVariant)
+                  .map(([k, v]) => `${k}: ${v}`)
+                  .join(", ")}`
+              : ""
+          }${displayPrice ? `\nPrice: ${displayPrice}` : ""}\n/${locale}/products/${product.handle}`
+        )}
+        target="_blank"
+        rel="noreferrer"
+        className="mb-4 flex w-full items-center justify-center rounded-sm border py-2.5 label-md"
+        data-testid="product-whatsapp-order"
+      >
+        Order on WhatsApp
+      </a>
 
       {otherOffersCount > 0 && (
         <Button
@@ -524,10 +627,10 @@ export const ProductBuyBox = ({
         />
       )}
 
-      {user && seller && (
+      {user && activeSeller && (
         <Chat
           user={user}
-          seller={seller}
+          seller={activeSeller}
           buttonClassNames="w-full uppercase mb-4"
           product={product}
         />
@@ -558,8 +661,12 @@ export const ProductBuyBox = ({
           <Button
             variant="tonal"
             size="large"
-            onClick={handleBuyNow}
-            disabled={isAddToCartDisabled || isAddingItem}
+            onClick={() =>
+              isSelectionMissing ? scrollToVariants() : void handleBuyNow()
+            }
+            disabled={
+              (!isSelectionMissing && isAddToCartDisabled) || isAddingItem
+            }
             className="h-11 shrink-0 rounded-full border border-[rgb(var(--brand-200))] bg-white px-4 text-xs font-semibold uppercase tracking-wide text-[rgb(var(--brand-600))] shadow-sm transition-all hover:bg-[rgb(var(--brand-50))]"
             data-testid="product-buy-now-button"
           >
@@ -567,8 +674,14 @@ export const ProductBuyBox = ({
           </Button>
           <Button
             size="large"
-            onClick={() => addSelectedOffer(true)}
-            disabled={isAddToCartDisabled}
+            onClick={() =>
+              isSelectionMissing
+                ? scrollToVariants()
+                : void addSelectedOffer(true)
+            }
+            disabled={
+              (!isSelectionMissing && isAddToCartDisabled) || isAddingItem
+            }
             loading={isAddingItem}
             className="h-11 shrink-0 rounded-full bg-gradient-to-r from-[rgb(var(--brand-500))] to-[#e2578c] px-4 text-xs font-semibold uppercase tracking-wide text-white shadow-lg transition-all hover:brightness-105"
             data-testid="product-mobile-add-to-cart-button"
