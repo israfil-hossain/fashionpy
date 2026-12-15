@@ -43,6 +43,7 @@ const RailItem = ({
     >
       <LocalizedClientLink
         href={`/products/${item.handle}`}
+        draggable={false}
         className="studio-rail__link"
         aria-label={`View ${item.title}`}
         onMouseEnter={() => {

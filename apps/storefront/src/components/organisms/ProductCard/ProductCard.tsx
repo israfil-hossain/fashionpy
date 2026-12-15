@@ -80,6 +80,7 @@ export const ProductCard = ({
       >
         <LocalizedClientLink
           href={`/products/${product.handle}`}
+          draggable={false}
           aria-label={`View ${productName}`}
           title={`View ${productName}`}
           data-testid="product-card-link"
@@ -146,6 +147,7 @@ export const ProductCard = ({
       </div>
       <LocalizedClientLink
         href={`/products/${product.handle}`}
+        draggable={false}
         aria-label={`Go to ${productName} page`}
         title={`Go to ${productName} page`}
         onClick={handleSelect}
