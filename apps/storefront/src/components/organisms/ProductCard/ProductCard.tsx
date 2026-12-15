@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { WishlistButton } from "@/components/cells/WishlistButton/WishlistButton"
 import { getProductPrice } from "@/lib/helpers/get-product-price"
+import { buildAnalyticsItem, trackEvent } from "@/lib/analytics/track"
 import { Product } from "@/types/product"
 
 export const ProductCard = ({
@@ -38,6 +39,23 @@ export const ProductCard = ({
 
   const productName = String(product.title || "Product")
 
+  const handleSelect = () => {
+    trackEvent("select_item", {
+      item_list_id: "product_card",
+      items: [
+        buildAnalyticsItem({
+          id: String(product.id),
+          name: productName,
+          price: cheapestPrice?.calculated_price_number,
+          category:
+            "categories" in product
+              ? product.categories?.[0]?.name
+              : undefined
+        })
+      ]
+    })
+  }
+
   const thumbnail = product.thumbnail ? decodeURIComponent(product.thumbnail) : null
   const gallery = "images" in product ? product.images ?? [] : []
   const secondUrl = product.thumbnail
@@ -65,6 +83,7 @@ export const ProductCard = ({
           aria-label={`View ${productName}`}
           title={`View ${productName}`}
           data-testid="product-card-link"
+          onClick={handleSelect}
         >
           <div className="absolute inset-0">
             {thumbnail ? (
@@ -129,6 +148,7 @@ export const ProductCard = ({
         href={`/products/${product.handle}`}
         aria-label={`Go to ${productName} page`}
         title={`Go to ${productName} page`}
+        onClick={handleSelect}
       >
         <div className="p-3">
           <h3 className="line-clamp-2 text-sm font-medium">{product.title}</h3>

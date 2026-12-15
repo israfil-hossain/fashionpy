@@ -8,6 +8,8 @@ import {
   getStorefrontLocales,
 } from "@/lib/helpers/hreflang"
 import { defaultOgImage } from "@/lib/helpers/og-image"
+import { stripHtml } from "@/lib/helpers/structured-data"
+import { getProductPrice } from "@/lib/helpers/get-product-price"
 
 export const generateProductMetadata = async (
   product: HttpTypes.StoreProduct,
@@ -43,9 +45,16 @@ export const generateProductMetadata = async (
       ]
     : defaultOgImage(baseUrl)
 
+  const { cheapestPrice } = getProductPrice({ product })
+  const productDescription =
+    stripHtml(product?.description, 140) ||
+    `${product?.title} — buy online in Bangladesh with Cash on Delivery.`
+
   return {
     title: product?.title,
-    description: `${product?.title} - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+    description: cheapestPrice
+      ? `${productDescription} Price: ${cheapestPrice.calculated_price} at ${process.env.NEXT_PUBLIC_SITE_NAME}.`
+      : productDescription,
     robots: "index, follow",
     metadataBase: new URL(baseUrl),
     alternates: {
@@ -55,7 +64,7 @@ export const generateProductMetadata = async (
 
     openGraph: {
       title: product?.title,
-      description: `${product?.title} - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+      description: productDescription,
       url: canonical,
       siteName: process.env.NEXT_PUBLIC_SITE_NAME,
       images,
@@ -64,7 +73,7 @@ export const generateProductMetadata = async (
     twitter: {
       card: "summary_large_image",
       title: product?.title,
-      description: `${product?.title} - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+      description: productDescription,
       images: images.map((image) => image.url),
     },
   }
@@ -76,25 +85,35 @@ export const generateCategoryMetadata = async (
   const headersList = await headers()
   const host = headersList.get("host")
   const protocol = headersList.get("x-forwarded-proto") || "https"
+  const origin = `${protocol}://${host}`
+  const siteName = process.env.NEXT_PUBLIC_SITE_NAME || "FashionPy"
+  const description =
+    stripHtml(category.description, 140) ||
+    `${category.name} — buy online in Bangladesh with Cash on Delivery at ${siteName}.`
+  const mediaImages = (category as { media_images?: { url: string; is_thumbnail?: boolean }[] })
+    .media_images
+  const ogImage =
+    mediaImages?.find((image) => image.is_thumbnail)?.url ??
+    mediaImages?.[0]?.url ??
+    `${origin}/images/placeholder.svg`
 
   return {
     robots: "index, follow",
-    metadataBase: new URL(
-      `${protocol}://${host}/categories/${category.handle}`
-    ),
+    metadataBase: new URL(origin),
+    alternates: {
+      canonical: `${origin}/categories/${category.handle}`
+    },
     title: `${category.name} Category`,
-    description: `${category.name} Category - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
+    description,
 
     openGraph: {
       title: category.name,
-      description: `${category.name} Category - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
-      url: `${protocol}://${host}/categories/${category.handle}`,
-      siteName: process.env.NEXT_PUBLIC_SITE_NAME,
+      description,
+      url: `${origin}/categories/${category.handle}`,
+      siteName,
       images: [
         {
-          url:
-            `${protocol}://${host}/images/categories/${category.handle}.png` ||
-            `${protocol}://${host}/images/placeholder.svg`,
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: category.name,
@@ -105,11 +124,8 @@ export const generateCategoryMetadata = async (
     twitter: {
       card: "summary_large_image",
       title: category.name,
-      description: `${category.name} Category - ${process.env.NEXT_PUBLIC_SITE_NAME}`,
-      images: [
-        `${protocol}://${host}/images/categories/${category.handle}.png` ||
-          `${protocol}://${host}/images/placeholder.svg`,
-      ],
+      description,
+      images: [ogImage],
     },
   }
 }

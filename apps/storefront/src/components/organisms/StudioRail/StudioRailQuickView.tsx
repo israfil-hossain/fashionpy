@@ -19,6 +19,7 @@ import {
   type StoreOffer
 } from '@/lib/helpers/buybox';
 import { captureFlySource, flyToCartThen } from '@/lib/helpers/fly-to-cart';
+import { buildAnalyticsItem, trackEvent } from '@/lib/analytics/track';
 import { convertToLocale } from '@/lib/helpers/money';
 import { toast } from '@/lib/helpers/toast';
 import type { StudioRailItem } from '@/types/studio-rail';
@@ -203,6 +204,20 @@ export const StudioRailQuickView = ({
     });
     onClose();
     flyToCartThen(source, openDrawer);
+
+    trackEvent('add_to_cart', {
+      currency: winner.calculated_price?.currency_code || 'bdt',
+      value: amount,
+      items: [
+        buildAnalyticsItem({
+          id: item.id,
+          name: item.title,
+          price: amount,
+          quantity: 1,
+          variant: selectedVariant.title || undefined
+        })
+      ]
+    });
 
     void addToCart({
       offerId: winner.id,

@@ -24,6 +24,9 @@ import {
   getStorefrontLocales,
 } from "@/lib/helpers/hreflang"
 import { defaultOgImage } from "@/lib/helpers/og-image"
+import { stripHtml } from "@/lib/helpers/structured-data"
+import { FaqSection } from "@/components/sections/FaqSection/FaqSection"
+import { DEFAULT_DELIVERY_PRICING } from "@mercurjs/types"
 
 
 export async function generateMetadata({
@@ -54,9 +57,11 @@ export async function generateMetadata({
   })
 
   const title = `${cat.name} Category`
-  const description = `${cat.name} Category - ${
-    process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"
-  }`
+  const description =
+    stripHtml(cat.description, 140) ||
+    `${cat.name} — buy online in Bangladesh with Cash on Delivery at ${
+      process.env.NEXT_PUBLIC_SITE_NAME || "Storefront"
+    }.`
 
   return {
     title,
@@ -185,6 +190,14 @@ async function Category({
       </div>
 
       <h1 className="heading-xl uppercase">{category.name}</h1>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-secondary">
+        {stripHtml(category.description, 300) ||
+          `Buy ${category.name.toLowerCase()} online in Bangladesh at ${
+            process.env.NEXT_PUBLIC_SITE_NAME || "FashionPy"
+          }. Cash on Delivery is available nationwide — delivery inside Dhaka ৳${
+            DEFAULT_DELIVERY_PRICING.dhaka_base
+          }, outside Dhaka ৳${DEFAULT_DELIVERY_PRICING.outside_dhaka_base}.`}
+      </p>
 
       {studioRailKey && (
         <div className="my-6">
@@ -206,6 +219,7 @@ async function Category({
         showCategories
         activeCategoryHandle={categoryHandle}
       />
+      <FaqSection idPrefix="category-faq" />
     </>
   )
 }

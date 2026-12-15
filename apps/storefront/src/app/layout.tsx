@@ -4,7 +4,8 @@ import './globals.css';
 
 import { Toaster } from '@medusajs/ui';
 
-import { GoogleAnalytics } from '@/components/atoms/GoogleAnalytics/GoogleAnalytics';
+import { GoogleTagManager } from '@/components/atoms/GoogleTagManager/GoogleTagManager';
+import { CookieConsent } from '@/components/organisms/CookieConsent/CookieConsent';
 import { HtmlLangSetter } from '@/components/atoms/HtmlLangSetter/HtmlLangSetter';
 import { retrieveCart } from '@/lib/data/cart';
 import { defaultOgImage } from '@/lib/helpers/og-image';
@@ -37,6 +38,18 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     images: defaultOgImage(baseUrl)
   },
+  ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION || process.env.NEXT_PUBLIC_BING_VERIFICATION
+    ? {
+        verification: {
+          ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION
+            ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION }
+            : {}),
+          ...(process.env.NEXT_PUBLIC_BING_VERIFICATION
+            ? { other: { 'msvalidate.01': process.env.NEXT_PUBLIC_BING_VERIFICATION } }
+            : {})
+        }
+      }
+    : {}),
   icons: {
     icon: [
       { url: '/favicon.ico' },
@@ -123,9 +136,10 @@ export default function RootLayout({
         />
       </head>
       <body className="relative bg-primary text-secondary antialiased">
-        <GoogleAnalytics />
+        <GoogleTagManager />
         <HtmlLangSetter />
         <Providers cartPromise={cartPromise}>{children}</Providers>
+        <CookieConsent />
         <Toaster position="top-right" />
       </body>
     </html>

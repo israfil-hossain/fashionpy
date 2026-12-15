@@ -30,6 +30,7 @@ import {
 import { ProductCustomization } from "@/components/cells/ProductCustomization/ProductCustomization"
 import { whatsappHref } from "@/data/support"
 import { captureFlySource, flyToCartThen } from "@/lib/helpers/fly-to-cart"
+import { buildAnalyticsItem, trackEvent } from "@/lib/analytics/track"
 import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
@@ -301,6 +302,21 @@ export const ProductBuyBox = ({
         countryCode: locale,
         metadata: customizationMetadata,
         optimisticItem: { item: storeCartLineItem, currencyCode: offerCurrency },
+      })
+      trackEvent("add_to_cart", {
+        currency: offerCurrency,
+        value: total * selectedQuantity,
+        items: [
+          buildAnalyticsItem({
+            id: product.variants?.find((v) => v.id === variantId)?.sku || variantId || product.id,
+            name: product.title,
+            price: total,
+            quantity: selectedQuantity,
+            brand: winnerOffer.seller?.name,
+            category: product.categories?.[0]?.name,
+            variant: product.variants?.find((v) => v.id === variantId)?.title
+          })
+        ]
       })
       // Drawer opens only after the server confirms the add; quantity is
       // reset only on success so a failure keeps the buyer's choice.

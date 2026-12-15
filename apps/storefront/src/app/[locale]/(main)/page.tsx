@@ -10,6 +10,7 @@ import {
   toHreflang,
 } from "@/lib/helpers/hreflang"
 import { defaultOgImage } from "@/lib/helpers/og-image"
+import { organizationJsonLd } from "@/lib/helpers/structured-data"
 
 export async function generateMetadata({
   params,
@@ -97,13 +98,9 @@ export default async function Home({
         id="ld-org"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            name: siteName,
-            url: `${baseUrl}/${locale}`,
-            logo: `${baseUrl}/favicon.ico`,
-          }),
+          __html: JSON.stringify(
+            organizationJsonLd({ baseUrl, locale, siteName })
+          ),
         }}
       />
       <Script
@@ -116,6 +113,14 @@ export default async function Home({
             name: siteName,
             url: `${baseUrl}/${locale}`,
             inLanguage: toHreflang(locale),
+            potentialAction: {
+              "@type": "SearchAction",
+              target: {
+                "@type": "EntryPoint",
+                urlTemplate: `${baseUrl}/${locale}/categories?query={search_term_string}`,
+              },
+              "query-input": "required name=search_term_string",
+            },
           }),
         }}
       />

@@ -7,12 +7,24 @@ import { ProductBackLink } from '@/components/molecules/ProductBackLink/ProductB
 import { listProducts } from "@/lib/data/products"
 import { listOffers } from "@/lib/data/offers"
 import { retrieveCustomer } from "@/lib/data/customer"
+import Script from "next/script"
 import {
   getBuyboxWinner,
+  getOfferAmount,
+  getOfferStock,
   rankOffers,
   StoreOffer,
 } from "@/lib/helpers/buybox"
+import { getProductPrice } from "@/lib/helpers/get-product-price"
+import { getBaseUrl } from "@/lib/helpers/base-url"
+import {
+  breadcrumbJsonLd,
+  productJsonLd,
+} from "@/lib/helpers/structured-data"
+import { buildAnalyticsItem } from "@/lib/analytics/track"
+import { ViewItemTracker } from "@/components/atoms/ViewItemTracker/ViewItemTracker"
 import { HomeProductSection } from "../HomeProductSection/HomeProductSection"
+import { FaqSection } from "@/components/sections/FaqSection/FaqSection"
 import NotFound from "@/app/not-found"
 import { RecentlyViewedSection } from "@/components/sections/RecentlyViewed/RecentlyViewedSection"
 import { getUserWishlists } from "@/lib/data/wishlist"
@@ -45,10 +57,11 @@ export const ProductDetailsPage = async ({
   ])
 
   const storeOffers = offers as StoreOffer[]
+  const winnerOffer = getBuyboxWinner(rankOffers(storeOffers))
   // Buybox winner, else any offer carrying a seller — the store/brand line
   // must not silently disappear when no winner resolves.
   const seller =
-    getBuyboxWinner(rankOffers(storeOffers))?.seller ??
+    winnerOffer?.seller ??
     storeOffers.find((offer) => offer.seller)?.seller
 
   let wishlist: Wishlist[] = []
@@ -120,8 +133,61 @@ export const ProductDetailsPage = async ({
     similarProducts = collectSimilar(response.products)
   }
 
+  const winnerAmount = winnerOffer ? getOfferAmount(winnerOffer) : null
+  const { cheapestPrice } = getProductPrice({ product: prod })
+  const baseUrl = getBaseUrl()
+
   return (
     <>
+      <Script
+        id="ld-product"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            productJsonLd({
+              product: prod,
+              locale,
+              baseUrl,
+              sellerName: seller?.name,
+              inStock: winnerOffer ? getOfferStock(winnerOffer) > 0 : undefined,
+              winnerPrice: winnerOffer && winnerAmount !== null
+                ? {
+                    amount: winnerAmount,
+                    currencyCode:
+                      winnerOffer.calculated_price?.currency_code || "bdt"
+                  }
+                : null
+            })
+          )
+        }}
+      />
+      <Script
+        id="ld-breadcrumb"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(breadcrumbJsonLd(breadcrumbItems, baseUrl, locale))
+        }}
+      />
+      <ViewItemTracker
+        event="view_item"
+        dedupeKey={`view-${prod.id}`}
+        params={{
+          currency:
+            winnerOffer?.calculated_price?.currency_code ||
+            cheapestPrice?.currency_code ||
+            "bdt",
+          value: winnerAmount ?? cheapestPrice?.calculated_price_number ?? 0,
+          items: [
+            buildAnalyticsItem({
+              id: prod.id,
+              name: prod.title,
+              price: winnerAmount ?? cheapestPrice?.calculated_price_number,
+              brand: seller?.name,
+              category: category?.name
+            })
+          ]
+        }}
+      />
       <div
         className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between"
         data-testid="product-page-chrome"
@@ -172,6 +238,8 @@ export const ProductDetailsPage = async ({
       <div className="mt-8" data-testid="product-details-lower">
         <ProductDetails product={prod} offers={storeOffers} user={user} />
       </div>
+
+      <FaqSection idPrefix="pdp-faq" />
 
       {similarProducts.length > 0 && (
         <div className="my-8" data-testid="similar-items-section">

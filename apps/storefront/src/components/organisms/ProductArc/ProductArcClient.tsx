@@ -18,6 +18,7 @@ import {
 } from '@/lib/helpers/buybox';
 import { captureFlySource, flyToCartThen } from '@/lib/helpers/fly-to-cart';
 import { convertToLocale } from '@/lib/helpers/money';
+import { buildAnalyticsItem, trackEvent } from '@/lib/analytics/track';
 import {
   buildOptionGroups,
   findVariantForSelection,
@@ -423,6 +424,20 @@ export const ProductArcClient = ({
         duration: 500
       });
       openDrawer();
+    });
+
+    trackEvent('add_to_cart', {
+      currency: winner.calculated_price?.currency_code || 'bdt',
+      value: amount,
+      items: [
+        buildAnalyticsItem({
+          id: activeItem.id,
+          name: activeItem.title,
+          price: amount,
+          quantity: 1,
+          variant: selectedVariant.title || undefined
+        })
+      ]
     });
 
     void addToCart({

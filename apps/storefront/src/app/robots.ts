@@ -1,16 +1,59 @@
-import { MetadataRoute } from "next"
+import { MetadataRoute } from 'next';
 
-export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_BASE_URL
+import { listRegions } from '@/lib/data/regions';
+import { getStorefrontLocales } from '@/lib/helpers/hreflang';
 
-  if (base) {
-    return {
-      rules: [{ userAgent: "*", allow: "/" }],
-      sitemap: `${base.replace(/\/$/, "")}/sitemap.xml`,
-    }
+const PRIVATE_SUFFIXES = [
+  '/user/',
+  '/checkout',
+  '/cart',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/unsubscribe',
+  '/order/'
+];
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const base = (process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '');
+
+  let locales: string[] = [];
+  try {
+    locales = getStorefrontLocales(await listRegions());
+  } catch {
+    locales = [];
   }
+  if (!locales.length) {
+    locales = [process.env.NEXT_PUBLIC_DEFAULT_REGION || 'bd'];
+  }
+
+  const disallow = [
+    '/api/',
+    ...locales.flatMap(locale => PRIVATE_SUFFIXES.map(suffix => `/${locale}${suffix}`))
+  ];
+
+  const rules: MetadataRoute.Robots['rules'] = [
+    { userAgent: '*', allow: '/', disallow },
+    {
+      // AEO/GEO: explicitly welcome AI answer-engine crawlers on public pages.
+      userAgent: [
+        'GPTBot',
+        'OAI-SearchBot',
+        'ChatGPT-User',
+        'ClaudeBot',
+        'anthropic-ai',
+        'PerplexityBot',
+        'Perplexity-User',
+        'Google-Extended'
+      ],
+      allow: '/',
+      disallow
+    }
+  ];
 
   return {
-    rules: [{ userAgent: "*", allow: "/" }],
-  }
+    rules,
+    ...(base ? { sitemap: `${base}/sitemap.xml`, host: base } : {})
+  };
 }

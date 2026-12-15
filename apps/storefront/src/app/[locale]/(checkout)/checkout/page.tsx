@@ -13,6 +13,8 @@ import { retrieveCustomer } from '@/lib/data/customer';
 import { listCartShippingMethods } from '@/lib/data/fulfillment';
 import { listCartPaymentMethods } from '@/lib/data/payment';
 import { getLoyaltySummary } from '@/lib/data/rewards';
+import { ViewItemTracker } from '@/components/atoms/ViewItemTracker/ViewItemTracker';
+import { buildAnalyticsItem } from '@/lib/analytics/track';
 
 export const metadata: Metadata = {
   title: 'Checkout',
@@ -51,6 +53,35 @@ async function CheckoutPageContent() {
 
   return (
     <PaymentWrapper cart={cart}>
+      <ViewItemTracker
+        event="begin_checkout"
+        dedupeKey={`begin-checkout-${cart.id}`}
+        params={{
+          currency: (cart.currency_code || 'bdt').toUpperCase(),
+          value: cart.total ?? 0,
+          items: (cart.items ?? []).map((
+            lineItem: {
+              id?: string;
+              product_id?: string | null;
+              variant_id?: string | null;
+              product_title?: string | null;
+              title?: string | null;
+              quantity?: number | null;
+              total?: number | null;
+              unit_price?: number | null;
+            },
+            index: number
+          ) =>
+            buildAnalyticsItem({
+              id: lineItem.product_id || lineItem.variant_id || lineItem.id || 'item',
+              name: lineItem.product_title || lineItem.title || 'Item',
+              price: lineItem.unit_price ?? (lineItem.quantity ? (lineItem.total ?? 0) / lineItem.quantity : 0),
+              quantity: lineItem.quantity ?? 1,
+              index
+            })
+          )
+        }}
+      />
       <main className="container" data-testid="checkout-page">
         <div className="grid gap-8 lg:grid-cols-11">
           <div className="flex flex-col gap-4 lg:col-span-6" data-testid="checkout-steps-container">

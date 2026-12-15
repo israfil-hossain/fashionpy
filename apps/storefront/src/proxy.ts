@@ -142,6 +142,29 @@ async function getCountryCode(
   }
 }
 
+const NOINDEX_PREFIXES = [
+  '/user',
+  '/checkout',
+  '/cart',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/unsubscribe'
+];
+
+const isNoIndexPath = (pathnameWithoutLocale: string): boolean =>
+  NOINDEX_PREFIXES.some((prefix) =>
+    pathnameWithoutLocale === prefix || pathnameWithoutLocale.startsWith(`${prefix}/`)
+  ) || /^\/order\/[^/]+\/confirmed\/?$/.test(pathnameWithoutLocale);
+
+const withNoIndex = (response: NextResponse, pathnameWithoutLocale: string) => {
+  if (isNoIndexPath(pathnameWithoutLocale)) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return response;
+};
+
 export async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.includes('.')) {
     return NextResponse.next();
@@ -174,7 +197,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (looksLikeLocale && cacheIdCookie) {
-    return NextResponse.next();
+    return withNoIndex(NextResponse.next(), pathnameWithoutLocale);
   }
 
   let response = NextResponse.next();
@@ -196,7 +219,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(redirectUrl, 307);
   }
 
-  return response;
+  return withNoIndex(response, pathnameWithoutLocale);
 }
 
 export const config = {

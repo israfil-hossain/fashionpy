@@ -12,6 +12,9 @@ import { listCategoryTree } from "@/lib/data/categories"
 import type { SortOptions } from "@/types/product"
 
 import { ListingResultsBoundary } from "./ListingResultsBoundary"
+import { ViewItemTracker } from "@/components/atoms/ViewItemTracker/ViewItemTracker"
+import { buildAnalyticsItem } from "@/lib/analytics/track"
+import { getProductPrice } from "@/lib/helpers/get-product-price"
 
 export type ListingSearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -134,8 +137,45 @@ const ListingResults = async ({
 
   const pages = Math.ceil(count / PRODUCT_LIMIT) || 1
 
+  const page = Math.max(Number(firstValue(params.page)) || 1, 1)
+  const searchQuery = firstValue(params.query) || undefined
+  const listId = [
+    category_id ? `category:${category_id}` : "",
+    collection_id ? `collection:${collection_id}` : "",
+    seller_id ? `seller:${seller_id}` : "",
+    searchQuery ? `search:${searchQuery}` : ""
+  ]
+    .filter(Boolean)
+    .join("|")
+
   return (
     <>
+      <ViewItemTracker
+        event="view_item_list"
+        dedupeKey={`list-${locale}-${listId}-p${page}`}
+        params={{
+          item_list_id: listId || "listing",
+          item_list_name: searchQuery ? "Search results" : "Product listing",
+          items: products.map((product, index) =>
+            buildAnalyticsItem({
+              id: product.id,
+              name: product.title,
+              price: getProductPrice({ product }).cheapestPrice
+                ?.calculated_price_number,
+              category: product.categories?.[0]?.name,
+              index,
+              listId: listId || "listing"
+            })
+          )
+        }}
+      />
+      {searchQuery ? (
+        <ViewItemTracker
+          event="search"
+          dedupeKey={`search-${locale}-${searchQuery}-p${page}`}
+          params={{ search_term: searchQuery }}
+        />
+      ) : null}
       <div className="my-4 label-md" data-testid="product-listing-count">{`${count} listings`}</div>
       {products.length ? (
         <ProductListingProductsView products={products} />
