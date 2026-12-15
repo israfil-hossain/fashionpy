@@ -51,7 +51,7 @@ const resolveOfferPrice = async (
 ): Promise<RailPrice> => {
   const { offers } = await listOffers({ productId, countryCode, limit: 50 });
   const calculated = getBuyboxWinner(rankOffers(offers as StoreOffer[]))?.calculated_price;
-  const amount = calculated?.calculated_amount;
+  const amount = calculated?.calculated_amount ?? calculated?.calculated_amount_without_tax;
 
   if (amount == null) {
     return {};
@@ -113,11 +113,12 @@ const toRailItem = (
       }))
     })),
     price: offerPrice?.price ?? cheapestPrice?.calculated_price,
-    originalPrice: offerPrice
-      ? offerPrice.originalPrice
-      : cheapestPrice && cheapestPrice.calculated_price !== cheapestPrice.original_price
+    originalPrice:
+      offerPrice?.originalPrice ??
+      (cheapestPrice?.original_price != null &&
+      cheapestPrice.calculated_price !== cheapestPrice.original_price
         ? cheapestPrice.original_price
-        : undefined
+        : undefined)
   };
 };
 
@@ -182,10 +183,8 @@ export const StudioRail = async ({
             const items = (
               await Promise.all(
                 eligible.slice(0, MAX_RAIL_ITEMS).map(async product => {
-                  const hasVariantPrice = product.variants?.some(
-                    variant => !!variant.calculated_price
-                  );
-                  const offerPrice = hasVariantPrice
+                  const { cheapestPrice } = getProductPrice({ product });
+                  const offerPrice = cheapestPrice?.calculated_price
                     ? undefined
                     : await resolveOfferPrice(product.id, locale);
                   return toRailItem(product, offerPrice);
