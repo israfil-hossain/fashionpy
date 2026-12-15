@@ -39,6 +39,8 @@ export const CreateCategoryForm = ({
       handle: "",
       status: "active",
       visibility: "public",
+      showInShoesArc: false,
+      showInWatchArc: false,
       rank: parentCategoryId ? 0 : null,
       parent_category_id: parentCategoryId,
       ...extraDefaults,
@@ -57,6 +59,8 @@ export const CreateCategoryForm = ({
       name,
       media,
       icon,
+      showInShoesArc,
+      showInWatchArc,
       ...rest
     } = data
     const parsedData = transformNullableFormData(rest, false)
@@ -74,6 +78,10 @@ export const CreateCategoryForm = ({
         rank: rank ?? undefined,
         is_active: status === "active",
         is_internal: visibility === "internal",
+        metadata: {
+          show_in_shoes_arc: Boolean(showInShoesArc),
+          show_in_watch_arc: Boolean(showInWatchArc),
+        },
         ...images,
       },
       {

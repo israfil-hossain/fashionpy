@@ -4409,6 +4409,38 @@
                 "hint"
               ],
               "additionalProperties": false
+            },
+            "shoesArc": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "hint"
+              ],
+              "additionalProperties": false
+            },
+            "watchArc": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "hint"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -4417,7 +4449,9 @@
             "path",
             "children",
             "new",
-            "studioRail"
+            "studioRail",
+            "shoesArc",
+            "watchArc"
           ],
           "additionalProperties": false
         }
