@@ -1,4 +1,5 @@
 import { Card } from "@/components/atoms/Card/Card"
+import { DeliveryChargeNote } from "@/components/cells/DeliveryChargeNote/DeliveryChargeNote"
 import { ProductJumpLink } from "@/components/molecules/ProductJumpLink/ProductJumpLink"
 import { TruckIcon } from "@/icons"
 
@@ -29,6 +30,7 @@ export const ProductDeliveryTeaser = ({
               ? `Ships in about ${leadtimeDays} business day${leadtimeDays === 1 ? "" : "s"}`
               : "Lead time set by the seller"}
           </p>
+          <DeliveryChargeNote className="mt-1.5" />
         </div>
       </div>
       <div className="border-t border-secondary px-4 py-3">

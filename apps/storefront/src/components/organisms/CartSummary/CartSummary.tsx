@@ -1,5 +1,6 @@
 "use client"
 
+import { DeliveryChargeNote } from "@/components/cells/DeliveryChargeNote/DeliveryChargeNote"
 import { convertToLocale } from "@/lib/helpers/money"
 
 export const CartSummary = ({
@@ -66,6 +67,9 @@ export const CartSummary = ({
           </span>
         </div>
       </div>
+      {shipping_total === 0 && (
+        <DeliveryChargeNote currencyCode={currency_code} className="mb-4" />
+      )}
     </div>
   )
 }

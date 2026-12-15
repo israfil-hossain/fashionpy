@@ -22,6 +22,8 @@ export const CreateCategoryDetailsSchema = z.object({
   visibility: z.enum(["public", "internal"]),
   media: z.array(CategoryMediaSchema).optional(),
   icon: CategoryIconSchema.nullable().optional(),
+  showInShoesArc: z.boolean().optional(),
+  showInWatchArc: z.boolean().optional(),
 })
 
 export type CreateCategorySchema = z.infer<typeof CreateCategorySchema>

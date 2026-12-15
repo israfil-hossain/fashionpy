@@ -4,6 +4,10 @@ import { HttpTypes } from '@medusajs/types';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import {
+  isValidCheckoutPhone,
+  normalizeBangladeshPhone
+} from '@/lib/helpers/bangladesh-phone';
 import medusaError from '@/lib/helpers/medusa-error';
 import { parseVariantIdsFromError } from '@/lib/helpers/parse-variant-error';
 
@@ -534,24 +538,47 @@ export async function setAddresses(
       }
     }
 
+    const countryCode =
+      (formData.get('shipping_address.country_code') as string) || 'bd';
+    const phoneRaw = formData.get('shipping_address.phone');
+    const phone = typeof phoneRaw === 'string' ? phoneRaw.trim() : '';
+
+    // Phone is the delivery/confirmation identity — an order cannot be
+    // placed without a reachable number. Email is optional (phone-first
+    // buyers); blank values must be null or Medusa's validators reject them.
+    if (!isValidCheckoutPhone(phone, countryCode)) {
+      return countryCode.toLowerCase() === 'bd'
+        ? 'Please enter a valid mobile number (e.g. 01812345678).'
+        : 'Please enter a valid phone number.';
+    }
+
+    const emailRaw = formData.get('email');
+    const email =
+      typeof emailRaw === 'string' && emailRaw.trim() ? emailRaw.trim() : null;
+    const postalRaw = formData.get('shipping_address.postal_code');
+    const postalCode =
+      typeof postalRaw === 'string' && postalRaw.trim()
+        ? postalRaw.trim()
+        : null;
+
     const shippingAddress = {
       first_name: formData.get('shipping_address.first_name'),
       last_name: formData.get('shipping_address.last_name'),
       address_1: formData.get('shipping_address.address_1'),
       address_2: '',
       company: formData.get('shipping_address.company'),
-      postal_code: formData.get('shipping_address.postal_code'),
+      postal_code: postalCode,
       city: formData.get('shipping_address.city'),
-      country_code: formData.get('shipping_address.country_code'),
+      country_code: countryCode,
       province: formData.get('shipping_address.province'),
-      phone: formData.get('shipping_address.phone'),
+      phone: normalizeBangladeshPhone(phone) ?? phone,
       ...(metadata ? { metadata } : {}),
     };
 
     const data = {
       shipping_address: shippingAddress,
       billing_address: shippingAddress,
-      email: formData.get('email')
+      email
     };
 
     await updateCart(data as never);
@@ -592,10 +619,16 @@ export async function placeOrder(cartId?: string) {
     revalidatePath('/user/orders');
     await removeCartId();
     // The completed cart splits into one order group (many per-seller orders).
-    // Send the shopper to the order-group detail page, which renders every
-    // child order + aggregated totals. `order_group.id` is always present;
-    // `orders[0].id` is not (the complete route omits `orders` from its fields).
-    redirect(`/user/orders/${res.data.order_group.id}`);
+    // `order_group.id` is always present; `orders[0].id` is not (the complete
+    // route omits `orders` from its fields). Logged-in shoppers land on the
+    // order-group detail page; guests (SPEC-025 guest COD) land on the public
+    // confirmation page keyed by the same order-group id.
+    const isLoggedIn = 'authorization' in headers;
+    redirect(
+      isLoggedIn
+        ? `/user/orders/${res.data.order_group.id}`
+        : `/order/${res.data.order_group.id}/confirmed`
+    );
   }
 
   return res;

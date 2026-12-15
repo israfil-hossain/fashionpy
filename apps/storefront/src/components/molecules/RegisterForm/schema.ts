@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import {
+  isValidBangladeshPhone,
+  isValidCheckoutPhone
+} from '@/lib/helpers/bangladesh-phone';
+
 export const registerFormSchema = z.object({
   firstName: z
     .string()
@@ -26,8 +31,14 @@ export const registerFormSchema = z.object({
   phone: z
     .string()
     .min(6, 'Please enter phone number')
-    .regex(/^\+?\d+$/, { message: 'Mobile phone must contain digits only' })
     .max(20, 'Phone number must contain up to 20 characters')
+    .refine(
+      value =>
+        isValidBangladeshPhone(value) || isValidCheckoutPhone(value, 'xx'),
+      {
+        message: 'Enter a valid mobile number (e.g. 01812345678)'
+      }
+    )
 });
 
 export type RegisterFormData = z.infer<typeof registerFormSchema>;

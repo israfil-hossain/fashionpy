@@ -9,38 +9,23 @@ import React, { useEffect, useState } from "react"
 import { Button } from '@/components/atoms/Button/Button';
 import { orderErrorFormatter } from "@/lib/helpers/order-error-formatter"
 import { toast } from "@/lib/helpers/toast"
-import { useLocale } from "@/components/providers/Locale/LocaleProvider"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
-  isLoggedIn?: boolean
   "data-testid": string
 }
 
-const useRequireLoginForOrder = (isLoggedIn?: boolean) => {
-  const locale = useLocale()
-
-  return () => {
-    if (isLoggedIn) return true
-
-    const returnTo = `${window.location.pathname}${window.location.search}`
-    window.location.assign(
-      `/${locale}/login?redirect=${encodeURIComponent(returnTo)}`
-    )
-    return false
-  }
-}
-
+// Guest checkout is the default (SPEC-025): no account is required to place
+// an order. The shipping phone number — validated at the address step — is
+// the delivery/confirmation identity for guests and members alike.
 const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
-  isLoggedIn,
   "data-testid": dataTestId,
 }) => {
   const notReady =
     !cart ||
-    !cart.shipping_address ||
+    !cart.shipping_address?.phone ||
     !cart.billing_address ||
-    !cart.email ||
     (cart.shipping_methods?.length ?? 0) < 1
 
   const paymentSession = cart.payment_collection?.payment_sessions?.[0]
@@ -51,7 +36,6 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         <StripePaymentButton
           notReady={notReady}
           cart={cart}
-          isLoggedIn={isLoggedIn}
           data-testid={dataTestId}
         />
       )
@@ -60,7 +44,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
       return (
         <ManualTestPaymentButton
           notReady={notReady}
-          isLoggedIn={isLoggedIn}
+          isCodSession={isCod(paymentSession?.provider_id)}
           data-testid={dataTestId}
         />
       )
@@ -76,15 +60,12 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
 const StripePaymentButton = ({
   cart,
   notReady,
-  isLoggedIn,
   "data-testid": dataTestId,
 }: {
   cart: HttpTypes.StoreCart
   notReady: boolean
-  isLoggedIn?: boolean
   "data-testid"?: string
 }) => {
-  const requireLogin = useRequireLoginForOrder(isLoggedIn)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [disabled, setDisabled] = useState(true)
@@ -120,8 +101,6 @@ const StripePaymentButton = ({
   }, [card, stripe, elements, cart])
 
   const handlePayment = async () => {
-    if (!requireLogin()) return
-
     setSubmitting(true)
 
     if (!stripe || !elements || !card || !cart) {
@@ -197,12 +176,11 @@ const StripePaymentButton = ({
 
 const ManualTestPaymentButton = ({
   notReady,
-  isLoggedIn,
+  isCodSession,
 }: {
   notReady: boolean
-  isLoggedIn?: boolean
+  isCodSession?: boolean
 }) => {
-  const requireLogin = useRequireLoginForOrder(isLoggedIn)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -224,7 +202,6 @@ const ManualTestPaymentButton = ({
   }
 
   const handlePayment = () => {
-    if (!requireLogin()) return
     onPaymentCompleted()
   }
 
@@ -236,7 +213,7 @@ const ManualTestPaymentButton = ({
         className="w-full"
         loading={submitting}
       >
-        Place order
+        {isCodSession ? "Place order — Cash on Delivery" : "Place order"}
       </Button>
       <ErrorMessage
         error={errorMessage}

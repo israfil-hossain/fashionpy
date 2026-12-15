@@ -17,6 +17,9 @@ type StudioRailMetadata = {
   studio_rail_back_image?: unknown;
 };
 
+const RAIL_PAGE_SIZE = 24;
+const MAX_RAIL_ITEMS = 48;
+
 const isEnabled = (value: unknown) => value === true || value === 'true';
 
 const metadataUrl = (value: unknown) =>
@@ -137,22 +140,48 @@ export const StudioRail = async ({
       await Promise.all(
         resolved.map(async ({ tab, category }) => {
           try {
-            const {
-              response: { products }
-            } = await listProducts({
-              countryCode: locale,
-              category_id: category.id,
-              queryParams: {
-                limit: 12,
-                order: '-created_at',
-                fields:
-                  'id,title,handle,thumbnail,metadata,*images,*variants,variants.options.value,variants.options.option.title,variants.calculated_price'
+            // Page through the whole category (newest first) collecting every
+            // product flagged for the rail — fetching a single newest page
+            // hid older flagged products behind newer unflagged ones. The
+            // flag/thumbnail filter runs before any offer-price resolution so
+            // ineligible products cost no extra queries.
+            const eligible: HttpTypes.StoreProduct[] = [];
+            const seen = new Set<string>();
+
+            for (let page = 1; ; page++) {
+              const { response, nextPage } = await listProducts({
+                pageParam: page,
+                countryCode: locale,
+                category_id: category.id,
+                queryParams: {
+                  limit: RAIL_PAGE_SIZE,
+                  order: '-created_at',
+                  fields:
+                    'id,title,handle,thumbnail,metadata,*images,*variants,variants.options.value,variants.options.option.title,variants.calculated_price'
+                }
+              });
+
+              const { products } = response;
+              if (!products.length) break;
+
+              for (const product of products) {
+                if (seen.has(product.id)) continue;
+                seen.add(product.id);
+
+                const metadata = (product.metadata ?? {}) as StudioRailMetadata;
+                const thumbnail =
+                  metadataUrl(metadata.studio_rail_thumbnail) ?? product.thumbnail;
+                if (isEnabled(metadata.show_in_studio_rail) && thumbnail) {
+                  eligible.push(product);
+                }
               }
-            });
+
+              if (eligible.length >= MAX_RAIL_ITEMS || !nextPage) break;
+            }
 
             const items = (
               await Promise.all(
-                products.map(async product => {
+                eligible.slice(0, MAX_RAIL_ITEMS).map(async product => {
                   const hasVariantPrice = product.variants?.some(
                     variant => !!variant.calculated_price
                   );

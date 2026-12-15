@@ -5,7 +5,10 @@ import {
   listAllCategories,
 } from "@/lib/data/categories"
 import { getStudioRailKey } from "@/const/studio-rail"
+import { getProductArcCategory } from "@/const/product-arc"
 import { StudioRail } from "@/components/sections/StudioRail/StudioRail"
+import { ShoeArc } from "@/components/sections/ShoeArc/ShoeArc"
+import { WatchArc } from "@/components/sections/WatchArc/WatchArc"
 import { Suspense } from "react"
 
 import type { Metadata } from "next"
@@ -112,10 +115,17 @@ async function Category({
   // Categories configured for the Studio Rail (incl. descendants) get the
   // showcase above the listing; everything else renders nothing.
   let studioRailKey: string | null = null
+  let productArc: { kind: "shoes" | "watch"; categoryId: string } | null = null
   try {
-    studioRailKey = getStudioRailKey(category, await listAllCategories())
+    const allCategories = await listAllCategories()
+    studioRailKey = getStudioRailKey(category, allCategories)
+    const arc = getProductArcCategory(category, allCategories)
+    if (arc) {
+      productArc = { kind: arc.kind, categoryId: arc.category.id }
+    }
   } catch {
     studioRailKey = null
+    productArc = null
   }
 
   const breadcrumbsItems = [
@@ -180,6 +190,13 @@ async function Category({
         <div className="my-6">
           <StudioRail locale={locale} activeKey={studioRailKey} />
         </div>
+      )}
+
+      {productArc?.kind === "shoes" && (
+        <ShoeArc locale={locale} categoryId={productArc.categoryId} />
+      )}
+      {productArc?.kind === "watch" && (
+        <WatchArc locale={locale} categoryId={productArc.categoryId} />
       )}
 
       <SearchProductsListing

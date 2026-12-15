@@ -6,6 +6,7 @@ import { SellerAvatar } from "@/components/cells/SellerAvatar/SellerAvatar"
 import { Modal } from "@/components/molecules/Modal/Modal"
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
+import { captureFlySource, flyToCartThen } from "@/lib/helpers/fly-to-cart"
 import { convertToLocale } from "@/lib/helpers/money"
 import { toast } from "@/lib/helpers/toast"
 import {
@@ -32,12 +33,20 @@ export const CompareOffersModal = ({
 
   const ranked = rankOffers(offers)
 
-  const handleAdd = async (offer: StoreOffer) => {
+  const handleAdd = async (
+    offer: StoreOffer,
+    event: React.MouseEvent<HTMLButtonElement>
+  ) => {
     const total = getOfferAmount(offer) ?? 0
     const subtotal = offer.calculated_price?.calculated_amount_without_tax ?? total
 
+    // Capture before closing — the modal (and its DOM) unmounts on close.
+    const source = captureFlySource({
+      imageUrl: offer.product?.thumbnail,
+      fromElement: event.currentTarget,
+    })
     onClose()
-    openDrawer()
+    flyToCartThen(source, openDrawer)
 
     try {
       await addToCart({
@@ -126,7 +135,7 @@ export const CompareOffersModal = ({
                 </span>
                 <Button
                   size="small"
-                  onClick={() => handleAdd(offer)}
+                  onClick={event => void handleAdd(offer, event)}
                   disabled={!buyable}
                   data-testid="compare-offer-add-to-cart"
                 >

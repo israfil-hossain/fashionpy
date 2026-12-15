@@ -11,10 +11,11 @@ import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
 import { registerFormSchema, RegisterFormData } from "./schema"
 import { loginWithGoogle, signup } from "@/lib/data/customer"
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Container } from "@medusajs/ui"
 import Link from "next/link"
 import { PasswordValidator } from "@/components/cells/PasswordValidator/PasswordValidator"
+import { safeRedirectPath } from "@/lib/helpers/safe-redirect"
 import { toast } from "@/lib/helpers/toast"
 import { GoogleIcon } from "@/icons"
 
@@ -47,6 +48,9 @@ const Form = () => {
   })
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false)
   const router = useRouter()
+  const searchParams = useSearchParams()
+  // SPEC-025: a mid-checkout signup must land back at checkout, not /user.
+  const returnTo = safeRedirectPath(searchParams.get("redirect"))
 
   const {
     handleSubmit,
@@ -77,7 +81,7 @@ const Form = () => {
     }
 
     toast.success({ title: 'Your account has been created.' })
-    router.push('/user')
+    router.push(returnTo ?? '/user')
   }
 
   const submitGoogle = async () => {
@@ -188,7 +192,14 @@ const Form = () => {
         <h2 className="heading-md text-primary uppercase mb-8">
           Already have an account?
         </h2>
-        <Link href="/login" data-testid="register-login-link">
+        <Link
+          href={
+            returnTo
+              ? `/login?redirect=${encodeURIComponent(returnTo)}`
+              : "/login"
+          }
+          data-testid="register-login-link"
+        >
           <Button
             variant="tonal"
             className="w-full flex justify-center mt-8 uppercase"

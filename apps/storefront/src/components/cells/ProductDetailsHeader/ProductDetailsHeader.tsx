@@ -17,6 +17,7 @@ import {
 import { Chat } from "@/components/organisms/Chat/Chat"
 import { CompareOffersModal } from "@/components/organisms/CompareOffersModal/CompareOffersModal"
 import { SellerDTO } from "@mercurjs/types"
+import { captureFlySource, flyToCartThen } from "@/lib/helpers/fly-to-cart"
 import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { WishlistButton } from "@/components/cells/WishlistButton/WishlistButton"
@@ -118,7 +119,7 @@ export const ProductDetailsHeader = ({
   const maxQuantity = Math.max(1, Math.min(99, offerStock - quantityInCart))
   const selectedQuantity = Math.min(quantity, maxQuantity)
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!winnerOffer || isAddToCartDisabled) return
 
     const total = offerAmount as number
@@ -138,7 +139,14 @@ export const ProductDetailsHeader = ({
       metadata: { offer_id: winnerOffer.id },
     }
 
-    openDrawer()
+    const source = captureFlySource({
+      imageUrl: product.thumbnail,
+      imageElement: document.querySelector(
+        '[data-testid="product-carousel-image-0"]'
+      ),
+      fromElement: event.currentTarget,
+    })
+    flyToCartThen(source, openDrawer)
     setQuantity(1)
 
     try {

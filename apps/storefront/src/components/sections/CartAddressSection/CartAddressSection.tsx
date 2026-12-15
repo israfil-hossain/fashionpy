@@ -30,7 +30,7 @@ export const CartAddressSection = ({
       cart?.shipping_address.last_name &&
       cart?.shipping_address.address_1 &&
       cart?.shipping_address.city &&
-      cart?.shipping_address.postal_code &&
+      cart?.shipping_address.phone &&
       cart?.shipping_address.country_code
   )
   const isOpen = searchParams.get("step") === "address" || !isAddress
@@ -113,12 +113,13 @@ export const CartAddressSection = ({
                       <Text>
                         {cart.shipping_address.address_1}{" "}
                         {cart.shipping_address.address_2},{" "}
-                        {cart.shipping_address.postal_code}{" "}
                         {cart.shipping_address.city},{" "}
+                        {cart.shipping_address.province},{" "}
                         {cart.shipping_address.country_code?.toUpperCase()}
                       </Text>
                       <Text>
-                        {cart.email}, {cart.shipping_address.phone}
+                        {cart.shipping_address.phone}
+                        {cart.email ? `, ${cart.email}` : ""}
                       </Text>
                     </div>
                   </div>

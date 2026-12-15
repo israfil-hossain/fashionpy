@@ -207,12 +207,11 @@ const ShippingAddress = ({
           data-testid="shipping-company-input"
         />
         <Input
-          label="Postal code"
+          label="Postal code (optional)"
           name="shipping_address.postal_code"
           autoComplete="postal-code"
           value={formData["shipping_address.postal_code"]}
           onChange={handleChange}
-          required
           data-testid="shipping-postal-code-input"
         />
         <CountrySelect
@@ -229,27 +228,39 @@ const ShippingAddress = ({
           onChange={handleLocationChange}
         />
       </div>
-      <div className="grid grid-cols-2 gap-4 my-4">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 my-4">
         <Input
-          label="Email"
+          label="Phone"
+          name="shipping_address.phone"
+          type="tel"
+          inputMode="tel"
+          placeholder="01XXXXXXXXX"
+          title="Enter a valid mobile number, e.g. 01812345678"
+          autoComplete="tel"
+          value={formData["shipping_address.phone"]}
+          onChange={handleChange}
+          required
+          pattern={
+            (formData["shipping_address.country_code"] || "bd") === "bd"
+              ? "(\\+880|880|0)1[3-9][0-9]{8}"
+              : undefined
+          }
+          data-testid="shipping-phone-input"
+        />
+        <Input
+          label="Email (optional)"
           name="email"
           type="email"
           title="Enter a valid email address."
           autoComplete="email"
           value={formData.email}
           onChange={handleChange}
-          required
           data-testid="shipping-email-input"
         />
-        <Input
-          label="Phone"
-          name="shipping_address.phone"
-          autoComplete="tel"
-          value={formData["shipping_address.phone"]}
-          onChange={handleChange}
-          data-testid="shipping-phone-input"
-        />
       </div>
+      <p className="label-sm text-secondary -mt-2 mb-4">
+        We use your phone number for delivery and order confirmation.
+      </p>
       {customer && (
         <div className="my-4 flex flex-wrap items-center gap-4 rounded-sm border p-4">
           <label className="flex items-center gap-2 label-md">

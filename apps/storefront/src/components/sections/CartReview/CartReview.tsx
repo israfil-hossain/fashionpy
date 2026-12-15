@@ -30,7 +30,7 @@ const Review = ({
     cart.shipping_methods.length >= cartSellerCount;
 
   const previousStepsCompleted =
-    cart.shipping_address &&
+    cart.shipping_address?.phone &&
     allSellersHaveShipping &&
     (cart.payment_collection || paidByGiftcard);
 
@@ -68,7 +68,6 @@ const Review = ({
       {previousStepsCompleted && (
         <PaymentButton
           cart={cart}
-          isLoggedIn={isLoggedIn}
           data-testid="submit-order-button"
         />
       )}

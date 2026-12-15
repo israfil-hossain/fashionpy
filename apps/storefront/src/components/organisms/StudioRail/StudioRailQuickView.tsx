@@ -18,11 +18,30 @@ import {
   rankOffers,
   type StoreOffer
 } from '@/lib/helpers/buybox';
+import { captureFlySource, flyToCartThen } from '@/lib/helpers/fly-to-cart';
 import { convertToLocale } from '@/lib/helpers/money';
 import { toast } from '@/lib/helpers/toast';
 import type { StudioRailItem } from '@/types/studio-rail';
 
 const pad = (value: number) => String(value).padStart(2, '0');
+
+const offersCache = new Map<string, Promise<StoreOffer[]>>();
+
+/** Warms the offers fetch for a rail item (hover/focus) so the quick view can add immediately. */
+export const prefetchStudioRailOffers = (
+  productId: string,
+  locale: string
+): Promise<StoreOffer[]> => {
+  const key = `${locale}:${productId}`;
+  let pending = offersCache.get(key);
+  if (!pending) {
+    pending = listOffers({ productId, countryCode: locale })
+      .then(({ offers: fetched }) => fetched as StoreOffer[])
+      .catch(() => [] as StoreOffer[]);
+    offersCache.set(key, pending);
+  }
+  return pending;
+};
 
 const optionTitleOf = (option: { option?: { title?: string | null } | null } | null | undefined) =>
   (option?.option?.title || 'option').toLowerCase();
@@ -94,8 +113,8 @@ export const StudioRailQuickView = ({
 
   useEffect(() => {
     let cancelled = false;
-    listOffers({ productId: item.id, countryCode: locale }).then(({ offers: fetched }) => {
-      if (!cancelled) setOffers(fetched as StoreOffer[]);
+    prefetchStudioRailOffers(item.id, locale).then(fetched => {
+      if (!cancelled) setOffers(fetched);
     });
     return () => {
       cancelled = true;
@@ -169,40 +188,46 @@ export const StudioRailQuickView = ({
   const backImage = item.backImage;
   const activeImage = view === 'back' && backImage ? backImage : frontImage;
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!canAdd || !winner || !selectedVariant) return;
 
     const amount = winnerAmount ?? 0;
     const subtotal = winner.calculated_price?.calculated_amount_without_tax ?? amount;
 
-    try {
-      await addToCart({
-        offerId: winner.id,
-        quantity: 1,
-        countryCode: locale,
-        optimisticItem: {
-          currencyCode: winner.calculated_price?.currency_code || 'bdt',
-          item: {
-            thumbnail: item.thumbnail || '',
-            product_title: item.title,
-            quantity: 1,
-            subtotal,
-            total: amount,
-            tax_total: amount - subtotal,
-            variant_id: selectedVariant.id,
-            product_id: item.id,
-            metadata: { offer_id: winner.id }
-          }
+    // Capture the image rect before closing (the panel unmounts), fly it to
+    // the header bag, and let the cart mutation run in the background — the
+    // optimistic item is already in the drawer by the time it lands.
+    const source = captureFlySource({
+      imageUrl: activeImage,
+      fromElement: event.currentTarget
+    });
+    onClose();
+    flyToCartThen(source, openDrawer);
+
+    void addToCart({
+      offerId: winner.id,
+      quantity: 1,
+      countryCode: locale,
+      optimisticItem: {
+        currencyCode: winner.calculated_price?.currency_code || 'bdt',
+        item: {
+          thumbnail: item.thumbnail || '',
+          product_title: item.title,
+          quantity: 1,
+          subtotal,
+          total: amount,
+          tax_total: amount - subtotal,
+          variant_id: selectedVariant.id,
+          product_id: item.id,
+          metadata: { offer_id: winner.id }
         }
-      });
-      onClose();
-      openDrawer();
-    } catch {
+      }
+    }).catch(() => {
       toast.error({
         title: 'Error adding to cart',
         description: 'This offer does not have the required inventory'
       });
-    }
+    });
   };
 
   return (
@@ -228,14 +253,27 @@ export const StudioRailQuickView = ({
 
         <div className="studio-qv__media">
           <div className="studio-qv__glow" aria-hidden="true" />
-          {activeImage && (
+          {frontImage && (
             <Image
-              src={decodeURIComponent(activeImage)}
-              alt={item.title}
+              src={decodeURIComponent(frontImage)}
+              alt={view === 'front' ? item.title : ''}
+              aria-hidden={view !== 'front'}
               fill
               sizes="(min-width: 1024px) 50vw, 100vw"
               className="studio-qv__image"
+              data-active={view === 'front' ? 'true' : undefined}
               priority
+            />
+          )}
+          {backImage && (
+            <Image
+              src={decodeURIComponent(backImage)}
+              alt={view === 'back' ? item.title : ''}
+              aria-hidden={view !== 'back'}
+              fill
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="studio-qv__image"
+              data-active={view === 'back' ? 'true' : undefined}
             />
           )}
         </div>

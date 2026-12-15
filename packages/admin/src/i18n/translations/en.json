@@ -1120,6 +1120,14 @@
       "studioRail": {
         "label": "Show in Studio Rail",
         "hint": "Adds a tab for this category to the storefront Studio Rail. Add products with Studio Rail enabled to the category."
+      },
+      "shoesArc": {
+        "label": "Show in Shoes Arc",
+        "hint": "Adds this category's products to the storefront Shoes Arc section. Products need a clean product image (transparent PNG works best)."
+      },
+      "watchArc": {
+        "label": "Show in Watch Arc",
+        "hint": "Adds this category's products to the storefront Watch Arc section. Products need a clean product image (transparent PNG works best)."
       }
     }
   },
@@ -3198,6 +3206,8 @@
         "collection_slider": "Shop by Collection",
         "collection_banners": "Collection banners",
         "studio_rail": "Studio rail",
+        "shoes_arc": "Shoes arc",
+        "watch_arc": "Watch arc",
         "company_banner_1": "Company banner (top)",
         "offer_price": "Offer price strip",
         "company_banner_2": "Company banner (bottom)",

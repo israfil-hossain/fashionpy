@@ -16,7 +16,9 @@ import { NewArrivalsSection } from "../NewArrivalsSection/NewArrivalsSection"
 import { OfferPriceSection } from "../OfferPrice/OfferPriceSection"
 import { PromoCodeSection } from "../PromoCodeSection/PromoCodeSection"
 import { ShopCollectionBanners } from "../ShopCollectionBanners/ShopCollectionBanners"
+import { ShoeArc } from "../ShoeArc/ShoeArc"
 import { StudioRail } from "../StudioRail/StudioRail"
+import { WatchArc } from "../WatchArc/WatchArc"
 import { TabbedProductGrid } from "../TabbedProductGrid/TabbedProductGrid"
 import { TrustBarSection } from "../TrustBar/TrustBarSection"
 
@@ -58,6 +60,8 @@ const RENDERERS: Record<
   collection_slider: () => CollectionSliderSection(),
   collection_banners: () => ShopCollectionBanners(),
   studio_rail: ({ locale }) => StudioRail({ locale }),
+  shoes_arc: ({ locale }) => ShoeArc({ locale }),
+  watch_arc: ({ locale }) => WatchArc({ locale }),
   company_banner_1: async () => CompanyBannerSlot({ slot: "company_1" }),
   offer_price: () => OfferPriceSection(),
   company_banner_2: async () => CompanyBannerSlot({ slot: "company_2" }),
@@ -76,6 +80,8 @@ const WRAPPERS: Record<HomeSectionId, string | null> = {
   collection_slider: PLAIN_WRAPPER,
   collection_banners: PLAIN_WRAPPER,
   studio_rail: "pt-5",
+  shoes_arc: null,
+  watch_arc: null,
   company_banner_1: PLAIN_WRAPPER,
   offer_price: PLAIN_WRAPPER,
   company_banner_2: PLAIN_WRAPPER,

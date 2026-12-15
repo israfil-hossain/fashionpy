@@ -26,16 +26,29 @@ export const OrderConfirmedSection = ({
               <span>Your order was placed successfully.</span>
             </Heading>
 
-            <Text>
-              We have sent the order confirmation details to{" "}
-              <span
-                className="text-ui-fg-medium-plus font-semibold"
-                data-testid="order-email"
-              >
-                {order.email}
-              </span>
-              .
-            </Text>
+            {order.email ? (
+              <Text>
+                We have sent the order confirmation details to{" "}
+                <span
+                  className="text-ui-fg-medium-plus font-semibold"
+                  data-testid="order-email"
+                >
+                  {order.email}
+                </span>
+                .
+              </Text>
+            ) : order.shipping_address?.phone ? (
+              <Text>
+                We will confirm your order on{" "}
+                <span
+                  className="text-ui-fg-medium-plus font-semibold"
+                  data-testid="order-phone"
+                >
+                  {order.shipping_address.phone}
+                </span>
+                .
+              </Text>
+            ) : null}
           </div>
         </div>
       </div>

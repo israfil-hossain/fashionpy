@@ -4,6 +4,45 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Easy COD checkout: phone-first guest flow (2026-12-15), `main`, SPEC-025 `in_progress`
+
+Phone is now the checkout identity and guests can order COD end to end
+(Phase 3 SSLCommerz deferred by owner). Storefront: BD phone
+required+validated (`lib/helpers/bangladesh-phone.ts`, enforced in the
+form, the address-completeness gate, the `setAddresses` server action —
+which also normalizes to `+880…` and sends blank email/postal as null —
+and the saved-address/register schemas); postal code and email optional;
+login wall removed from Place order (`PaymentButton` now requires only
+the shipping phone); delivery auto-selects the first option per seller
+once a district is known; COD (`pp_cod`) preselected and listed first,
+Manual Payment hidden when COD exists (seed region now `pp_cod`-only —
+existing prod regions need the admin data tweak); ৳80/120 + COD promise
+on PDP teaser and cart summary (`DeliveryChargeNote`); cart cookie
+`SameSite=Lax`; login/register preserve `?redirect=` (register page
+bounce honours it too). PDP: default purchasable variant preselected,
+chips are local state (no router round-trip per tap) with unbuyable
+values greyed out, buy-box seller follows the winning offer, desktop
+Buy Now added, mobile bar scrolls to options when selection is missing,
+drawer opens only after a confirmed add (fly source captured at click),
+real add errors toasted, WhatsApp order link with product/variant/price
+context. Guests land on a public confirmation page
+(`/order/<og_id>/confirmed`): payable-at-door total, items, delivery
+address + phone recap, WhatsApp confirm link. Backend:
+`GET /store/order-groups/:id` now `allowUnauthenticated` with
+post-fetch ownership (guests see only customer-less groups, customers
+only their own; `customer_id` force-fetched for the check, stripped
+when unrequested); list route unchanged.
+
+- Evidence: phone vitest 3/3 (caught a trunk-0 normalization bug);
+  integration `http/order/store/order.spec` 6/6 incl. new guest-retrieve
+  + cross-customer 404 case (first run 4 failed → fixed
+  `allowUnauthenticated` + force-fetched `customer_id`); root lint 0;
+  storefront `next build` passes; core build passes; storefront tsc only
+  baseline noise in touched files. Browser click-flow not exercised
+  (local DB has no BD seller shipping options) — SPEC-025 stays
+  `in_progress` pending that smoke. Logins unchanged: logged-in buyers
+  still land on My Orders.
+
 ## Session — MCP setup screens in admin + vendor (2026-11-28), `main`
 
 The commerce MCP from `8c89f9d66` had no dashboard surface at all. Added a
@@ -2245,6 +2284,33 @@ second, runtime failure. Both are landed and prod is verified healthy.
   Live-provider smoke test left to the operator environment.
 - **Not run.** Root `bun run build` (turbo across all apps); the three changed
   packages were built individually.
+
+## 2026-12-15 — Shoes Arc + Watch Arc storefront sections
+
+- Two new home sections (`shoes_arc`, `watch_arc` in `packages/types/src/home-layout.ts`),
+  draggable/enable-toggleable in Admin → Marketplace → Homepage layout like every
+  other section; empty sections render nothing (no wrapper left behind).
+- Storefront: shared `ProductArcClient` (port of the Sneaker Arc demo: rAF arc,
+  drag/wheel/keyboard, price tag) behind thin `ShoeArc`/`WatchArc` server
+  sections. Category-only eligibility via `show_in_shoes_arc` /
+  `show_in_watch_arc` category metadata (explicit flag wins over legacy
+  handle matching); union across flagged categories, dedupe, cap 12.
+  Real variant options drive the picker (shoe Size grid / colour swatches;
+  watch variant pills). Add-to-bag uses the buybox winner offer flow from
+  StudioRailQuickView. Also shown on matching category pages.
+- Admin: Shoes/Watch Arc switches on category edit **and** create forms.
+- Tests: `const/__tests__/product-arc.spec.ts` 4/4 (vitest), home-layout unit
+  7/7 (jest via integration-tests). Types/storefront/admin builds pass;
+  root `bun run lint` (oxlint) passes. ESLint CLI itself is broken repo-wide
+  (stale jiti) — pre-existing.
+- Local demo running: API :9000, storefront :3000/bd, admin :7001.
+  `apps/api/src/scripts/seed-product-arcs.ts` (idempotent `medusa exec`):
+  flags low-top/high-top/retro for Shoes Arc, creates Watches category +
+  6 strap-variant products with offers, backfills shoe offers (this DB's
+  original offers had been purged, so shoe variants had no prices).
+- Known local-DB limitation (pre-existing, also affects Studio Rail):
+  `GET /store/offers` returns 0 here, so Add-to-bag resolves no winner
+  locally; prices/tags/rendering are unaffected.
 
 ## Definition Of Done
 

@@ -10,19 +10,28 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-export default function RegisterPage() {
+export default function RegisterPage(props: {
+  searchParams: Promise<{ redirect?: string }>
+}) {
   return (
     <Suspense fallback={<RouteFallback />}>
-      <RegisterPageContent />
+      <RegisterPageContent {...props} />
     </Suspense>
   )
 }
 
-async function RegisterPageContent() {
+async function RegisterPageContent(props: {
+  searchParams: Promise<{ redirect?: string }>
+}) {
   const user = await retrieveCustomer()
 
   if (user) {
-    redirect("/user")
+    const { redirect: returnTo } = await props.searchParams
+    const safeReturnTo =
+      returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")
+        ? returnTo
+        : "/user"
+    redirect(safeReturnTo)
   }
 
   return <RegisterForm />

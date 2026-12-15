@@ -1,6 +1,13 @@
 'use client';
 
-import { Fragment, useEffect, useState, useTransition, type FC } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FC
+} from 'react';
 
 import { Listbox, Transition } from '@headlessui/react';
 import { CheckCircleSolid, ChevronUpDown, Loader } from '@medusajs/icons';
@@ -11,6 +18,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/atoms/Button/Button';
 import ErrorMessage from '@/components/molecules/ErrorMessage/ErrorMessage';
+import { whatsappHref } from '@/data/support';
 import { removeShippingMethod, setShippingMethod } from '@/lib/data/cart';
 import { calculatePriceForShippingOption } from '@/lib/data/fulfillment';
 import { convertToLocale } from '@/lib/helpers/money';
@@ -171,6 +179,34 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
     (_shippingMethods ?? []).map((option: any) => [option.id, option.seller_name])
   );
 
+  // SPEC-025 easy checkout: preselect the first delivery option per seller
+  // once the destination district is known (BD charge depends on it), so the
+  // buyer confirms instead of working dropdowns. Attempted once per seller
+  // group; any explicit choice in the dropdown still wins afterwards.
+  const autoSelectedSellers = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!cart.shipping_address?.city) {
+      return;
+    }
+    filteredGroupedBySellerId.forEach(key => {
+      if (autoSelectedSellers.current.has(key)) {
+        return;
+      }
+      if (getSelectedMethodForSeller(key)) {
+        autoSelectedSellers.current.add(key);
+        return;
+      }
+      const firstOption = groupedBySellerId?.[key]?.[0];
+      if (firstOption) {
+        autoSelectedSellers.current.add(key);
+        void handleSetShippingMethod(firstOption.id);
+      }
+    });
+    // handleSetShippingMethod/getSelectedMethodForSeller are re-created per
+    // render; the ref guard above is what makes this run once per seller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredGroupedBySellerId.join("|"), cart.shipping_address?.city]);
+
   return (
     <div className="bg-ui-bg-interactive rounded-sm border p-4">
       <div className="mb-6 flex flex-row items-center justify-between">
@@ -197,9 +233,29 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
           <div className="grid">
             <div data-testid="delivery-options-container">
               <div className="pb-8 pt-2 md:pt-0">
-                {filteredGroupedBySellerId.length === 0
-                  ? 'No shipping options available'
-                  : filteredGroupedBySellerId.map(key => {
+                {filteredGroupedBySellerId.length === 0 ? (
+                  <div className="flex flex-col gap-2 py-4">
+                    <Text className="label-md text-primary">
+                      No delivery options for this address yet
+                    </Text>
+                    <Text className="label-sm text-secondary">
+                      Please check your district and address above — or
+                      message us on WhatsApp with your order and address and
+                      we will arrange delivery for you.
+                    </Text>
+                    <a
+                      href={whatsappHref(
+                        'Hi! I tried to order but delivery is not available for my address. Please help.'
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="label-sm font-medium text-primary underline underline-offset-4"
+                    >
+                      Message us on WhatsApp
+                    </a>
+                  </div>
+                ) : (
+                  filteredGroupedBySellerId.map(key => {
                       const selectedMethod = getSelectedMethodForSeller(key);
 
                       return (
@@ -279,7 +335,8 @@ const CartShippingMethodsSection: FC<ShippingProps> = ({ cart, availableShipping
                         </Listbox>
                       </div>
                       );
-                    })}
+                    })
+                )}
                 {!!cart?.shipping_methods?.length && (
                   <div className="flex flex-col">
                     {cart.shipping_methods?.map(method => (
