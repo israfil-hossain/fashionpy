@@ -11,7 +11,7 @@ import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
 import { registerFormSchema, RegisterFormData } from "./schema"
 import { loginWithGoogle, signup } from "@/lib/data/customer"
 import { useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { Container } from "@medusajs/ui"
 import Link from "next/link"
 import { PasswordValidator } from "@/components/cells/PasswordValidator/PasswordValidator"
@@ -47,7 +47,6 @@ const Form = () => {
     symbolOrDigit: false,
   })
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false)
-  const router = useRouter()
   const searchParams = useSearchParams()
   // SPEC-025: a mid-checkout signup must land back at checkout, not /user.
   const returnTo = safeRedirectPath(searchParams.get("redirect"))
@@ -81,13 +80,15 @@ const Form = () => {
     }
 
     toast.success({ title: 'Your account has been created.' })
-    router.push(returnTo ?? '/user')
+    // Full navigation (like email login) so the layout re-renders with the
+    // fresh session and the transferred cart instead of a cached guest seed.
+    window.location.href = returnTo ?? '/user'
   }
 
   const submitGoogle = async () => {
     setIsGoogleSubmitting(true)
     try {
-      const res = await loginWithGoogle()
+      const res = await loginWithGoogle(returnTo ?? undefined)
 
       if (res.success && 'location' in res && res.location) {
         window.location.href = res.location

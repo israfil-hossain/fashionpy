@@ -577,6 +577,7 @@ export type Routes = {
                 addresses: typeof import("@medusajs/medusa/api/store/customers/me/addresses/route") & {
                     $addressId: typeof import("@medusajs/medusa/api/store/customers/me/addresses/[address_id]/route");
                 };
+                cart: typeof import("../src/api/store/customers/me/cart/route");
             };
         };
         locales: typeof import("@medusajs/medusa/api/store/locales/route");

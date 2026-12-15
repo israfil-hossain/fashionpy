@@ -72,12 +72,32 @@ export const getCartId = async () => {
 export const setCartId = async (cartId: string) => {
   const cookies = await nextCookies();
   cookies.set('_medusa_cart_id', cartId, {
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: 60 * 60 * 24 * 30,
     httpOnly: true,
     // Lax (not strict) so a cart survives arriving from Facebook/Messenger/
-    // WhatsApp in-app browsers — cross-site top-level navigation.
+    // WhatsApp in-app browsers and the cross-site top-level redirect back
+    // from Google OAuth (the callback needs it to transfer the guest cart).
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
+  });
+};
+
+export const AUTH_RETURN_COOKIE = '_medusa_auth_redirect';
+
+export const setAuthReturnPath = async (path: string) => {
+  const cookies = await nextCookies();
+  cookies.set(AUTH_RETURN_COOKIE, path, {
+    maxAge: 60 * 10,
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+  });
+};
+
+export const clearAuthReturnPath = async () => {
+  const cookies = await nextCookies();
+  cookies.set(AUTH_RETURN_COOKIE, '', {
+    maxAge: -1,
   });
 };
 

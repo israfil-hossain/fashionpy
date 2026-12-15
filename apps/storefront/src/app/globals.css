@@ -387,6 +387,11 @@ button:disabled svg path {
   mix-blend-mode: multiply;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  /* Embla drags the rail by pointer; native image drag/selection would
+     hijack horizontal drags that start on a garment photo. */
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .studio-rail__shadow {

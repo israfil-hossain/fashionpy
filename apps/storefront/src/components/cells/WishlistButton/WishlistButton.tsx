@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type MouseEvent } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 
 import { HttpTypes } from '@medusajs/types'
 
@@ -24,8 +24,6 @@ export const WishlistButton = ({
   className?: string
 }) => {
   const router = useRouter()
-  const params = useParams<{ locale?: string }>()
-  const locale = params?.locale || process.env.NEXT_PUBLIC_DEFAULT_REGION || 'bd'
   const context = useWishlistContext()
   const [isWishlistAdding, setIsWishlistAdding] = useState(false)
   const [localWishlisted, setLocalWishlisted] = useState<boolean | undefined>(
@@ -53,7 +51,15 @@ export const WishlistButton = ({
     if (!usesProps && !context?.loaded) return
 
     if (!hasUser) {
-      router.push(`/${locale}/login`)
+      // Guests wishlist locally (merged into the account at sign-in) —
+      // never bounce them to login just for tapping the heart.
+      if (usesProps) {
+        const next = !isWishlisted
+        setLocalWishlisted(next)
+        context?.setWishlisted(productId, next)
+      } else {
+        await context?.toggle(productId)
+      }
       return
     }
 

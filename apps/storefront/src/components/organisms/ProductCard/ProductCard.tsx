@@ -72,6 +72,7 @@ export const ProductCard = ({
                 <Image
                   priority
                   fetchPriority="high"
+                  draggable={false}
                   src={thumbnail}
                   alt={`${productName} image`}
                   fill
@@ -86,6 +87,7 @@ export const ProductCard = ({
                 {secondImage && (
                   <Image
                     src={secondImage}
+                    draggable={false}
                     alt=""
                     aria-hidden="true"
                     fill

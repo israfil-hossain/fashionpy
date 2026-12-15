@@ -4,15 +4,18 @@ import { HttpTypes } from '@medusajs/types';
 import { revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 
+import { safeRedirectPath } from '../helpers/safe-redirect';
 import { sdk } from '../client';
+import { mergeGuestCartOnLogin } from './cart-merge';
 import {
   getAuthHeaders,
   getCacheOptions,
   getCacheTag,
-  getCartId,
   removeAuthToken,
   removeCartId,
-  setAuthToken
+  setAuthReturnPath,
+  setAuthToken,
+  setCartId
 } from './cookies';
 
 export const retrieveCustomer = async (): Promise<HttpTypes.StoreCustomer | null> => {
@@ -133,7 +136,15 @@ export async function login(formData: FormData) {
   }
 }
 
-export async function loginWithGoogle() {
+export async function loginWithGoogle(redirectPath?: string) {
+  // Stash the post-login return target in a short-lived cookie: the OAuth
+  // round-trip has no channel to carry `?redirect=` back, so the callback
+  // route reads it from here instead of always landing on /user.
+  const returnTo = safeRedirectPath(redirectPath);
+  if (returnTo) {
+    await setAuthReturnPath(returnTo);
+  }
+
   try {
     const result = await (sdk.auth.$actorType.$authProvider
       .mutate({ $actorType: 'customer', $authProvider: 'google' } as never) as unknown as Promise<{ location?: string; token?: string }>);
@@ -165,15 +176,14 @@ export async function signout() {
 }
 
 export async function transferCart() {
-  const cartId = await getCartId();
-
-  if (!cartId) {
-    return;
-  }
-
   const headers = await getAuthHeaders();
 
-  await sdk.store.carts.$id.customer.mutate({ $id: cartId, fetchOptions: { headers } });
+  // Links the guest cart to the customer, merging into their saved cart
+  // when one exists (see cart-merge). Points the cookie at the result.
+  const targetCartId = await mergeGuestCartOnLogin({ headers });
+  if (targetCartId) {
+    await setCartId(targetCartId);
+  }
 
   const cartCacheTag = await getCacheTag('carts');
   revalidateTag(cartCacheTag, "max");

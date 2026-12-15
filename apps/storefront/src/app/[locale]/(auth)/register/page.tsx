@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import { RouteFallback } from "@/components/molecules/RouteFallback/RouteFallback"
 import { RegisterForm } from '@/components/molecules/RegisterForm/RegisterForm';
 import { retrieveCustomer } from "@/lib/data/customer"
+import { safeRedirectPath } from "@/lib/helpers/safe-redirect"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
@@ -27,11 +28,7 @@ async function RegisterPageContent(props: {
 
   if (user) {
     const { redirect: returnTo } = await props.searchParams
-    const safeReturnTo =
-      returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")
-        ? returnTo
-        : "/user"
-    redirect(safeReturnTo)
+    redirect(safeRedirectPath(returnTo) ?? "/user")
   }
 
   return <RegisterForm />
