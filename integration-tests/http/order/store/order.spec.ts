@@ -611,6 +611,97 @@ medusaIntegrationTestRunner({
                     expect(listResponse.data.order_groups[0].orders[0].items).toEqual([expectedItem])
                 })
 
+                it("should let a guest retrieve their order group by id, but not another customer (SPEC-025)", async () => {
+                    const { authorization: _drop, ...guestHeaderValues } =
+                        storeHeaders.headers
+                    const guestHeaders = { headers: guestHeaderValues }
+
+                    const cartResponse = await api.post(
+                        `/store/carts`,
+                        {
+                            region_id: region.id,
+                            sales_channel_id: salesChannel.id,
+                            currency_code: "usd",
+                        },
+                        guestHeaders
+                    )
+                    const cart = cartResponse.data.cart
+                    expect(cart.customer_id).toBeFalsy()
+
+                    await api.post(
+                        `/store/carts/${cart.id}/line-items`,
+                        {
+                            offer_id: offer1.id,
+                            quantity: 1,
+                        },
+                        guestHeaders
+                    )
+
+                    const shippingOptionsResponse = await api.get(
+                        `/store/shipping-options?cart_id=${cart.id}`,
+                        guestHeaders
+                    )
+                    const sellerShippingOptions = shippingOptionsResponse.data.shipping_options as Record<string, any[]>
+
+                    for (const [, options] of Object.entries(sellerShippingOptions)) {
+                        if (options.length > 0) {
+                            await api.post(
+                                `/store/carts/${cart.id}/shipping-methods`,
+                                {
+                                    option_id: options[0].id,
+                                },
+                                guestHeaders
+                            )
+                        }
+                    }
+
+                    const paymentCollectionResponse = await api.post(
+                        `/store/payment-collections`,
+                        { cart_id: cart.id },
+                        guestHeaders
+                    )
+                    await api.post(
+                        `/store/payment-collections/${paymentCollectionResponse.data.payment_collection.id}/payment-sessions`,
+                        {
+                            provider_id: "pp_system_default",
+                        },
+                        guestHeaders
+                    )
+
+                    const completeResponse = await api.post(
+                        `/store/carts/${cart.id}/complete`,
+                        {},
+                        guestHeaders
+                    )
+                    expect(completeResponse.status).toEqual(200)
+
+                    const orderGroupId = completeResponse.data.order_group.id
+                    expect(completeResponse.data.order_group.customer_id).toBeFalsy()
+
+                    const guestRetrieve = await api.get(
+                        `/store/order-groups/${orderGroupId}?fields=seller_count,*orders,orders.seller.id,*orders.items`,
+                        guestHeaders
+                    )
+                    expect(guestRetrieve.status).toEqual(200)
+                    expect(guestRetrieve.data.order_group.orders).toHaveLength(1)
+
+                    const otherCustomer = await createCustomerUser(appContainer, {
+                        email: "guest-order-other@test.com",
+                        first_name: "Other",
+                        last_name: "Customer",
+                    })
+                    const otherHeaders = {
+                        headers: {
+                            ...guestHeaderValues,
+                            ...otherCustomer.headers.headers,
+                        },
+                    }
+                    const otherRetrieve = await api
+                        .get(`/store/order-groups/${orderGroupId}`, otherHeaders)
+                        .catch((e: any) => e.response)
+                    expect(otherRetrieve.status).toEqual(404)
+                })
+
                 it("should return the existing order group when the cart is completed again", async () => {
                     const cartResponse = await api.post(
                         `/store/carts`,

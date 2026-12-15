@@ -26,7 +26,11 @@ export const storeOrderGroupsMiddlewares: MiddlewareRoute[] = [
     method: ["GET"],
     matcher: "/store/order-groups/:id",
     middlewares: [
-      authenticate("customer", ["session", "bearer"]),
+      // SPEC-025: guests retrieve their own (customer-less) group by id for
+      // the confirmation page; ownership is enforced in the route handler.
+      authenticate("customer", ["session", "bearer"], {
+        allowUnauthenticated: true,
+      }),
       validateAndTransformQuery(
         StoreGetOrderGroupParams,
         storeOrderGroupQueryConfig.retrieve

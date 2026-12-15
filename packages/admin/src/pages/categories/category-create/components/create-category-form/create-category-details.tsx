@@ -1,4 +1,4 @@
-import { Heading, Input, Select, Text, Textarea } from "@medusajs/ui"
+import { Heading, Input, Select, Switch, Text, Textarea } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
 
 import { Form } from "../../../../../components/common/form"
@@ -144,6 +144,54 @@ const Root = () => {
             }}
           />
         </div>
+        <Form.Field
+          control={form.control}
+          name="showInShoesArc"
+          render={({ field }) => (
+            <Form.Item data-testid="category-create-form-shoes-arc-item">
+              <div className="flex items-start gap-x-3">
+                <Switch
+                  dir="ltr"
+                  checked={Boolean(field.value)}
+                  onCheckedChange={field.onChange}
+                  data-testid="category-create-form-shoes-arc-switch"
+                />
+                <div className="flex flex-col gap-y-1">
+                  <Form.Label data-testid="category-create-form-shoes-arc-label">
+                    {t("categories.fields.shoesArc.label")}
+                  </Form.Label>
+                  <Text size="small" className="text-ui-fg-subtle">
+                    {t("categories.fields.shoesArc.hint")}
+                  </Text>
+                </div>
+              </div>
+            </Form.Item>
+          )}
+        />
+        <Form.Field
+          control={form.control}
+          name="showInWatchArc"
+          render={({ field }) => (
+            <Form.Item data-testid="category-create-form-watch-arc-item">
+              <div className="flex items-start gap-x-3">
+                <Switch
+                  dir="ltr"
+                  checked={Boolean(field.value)}
+                  onCheckedChange={field.onChange}
+                  data-testid="category-create-form-watch-arc-switch"
+                />
+                <div className="flex flex-col gap-y-1">
+                  <Form.Label data-testid="category-create-form-watch-arc-label">
+                    {t("categories.fields.watchArc.label")}
+                  </Form.Label>
+                  <Text size="small" className="text-ui-fg-subtle">
+                    {t("categories.fields.watchArc.hint")}
+                  </Text>
+                </div>
+              </div>
+            </Form.Item>
+          )}
+        />
         <Form.Field
           control={form.control}
           name="media"

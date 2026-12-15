@@ -9,17 +9,19 @@ import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedL
 import { ArrowLeftIcon, ArrowRightIcon } from '@/icons';
 import type { StudioRailGroup, StudioRailItem } from '@/types/studio-rail';
 
-import { StudioRailQuickView } from './StudioRailQuickView';
+import { StudioRailQuickView, prefetchStudioRailOffers } from './StudioRailQuickView';
 
 const RailItem = ({
   item,
   index,
   selected,
+  locale,
   onOpen
 }: {
   item: StudioRailItem;
   index: number;
   selected: boolean;
+  locale: string;
   onOpen: (item: StudioRailItem, index: number) => void;
 }) => {
   const style = {
@@ -43,6 +45,12 @@ const RailItem = ({
         href={`/products/${item.handle}`}
         className="studio-rail__link"
         aria-label={`View ${item.title}`}
+        onMouseEnter={() => {
+          void prefetchStudioRailOffers(item.id, locale);
+        }}
+        onFocus={() => {
+          void prefetchStudioRailOffers(item.id, locale);
+        }}
         onClick={event => {
           // Left click opens the quick view; modified/middle clicks keep the
           // native link behaviour (new tab, download, …).
@@ -92,7 +100,6 @@ const RailItem = ({
           className="studio-rail__caption"
           data-selected={selected ? 'true' : undefined}
         >
-          <p className="studio-rail__caption-title">{item.title}</p>
           {(item.price || item.originalPrice) && (
             <p className="studio-rail__caption-price">
               {item.price && <span>{item.price}</span>}
@@ -258,6 +265,7 @@ export const StudioRailClient = ({
                 item={item}
                 index={index}
                 selected={index === selectedIndex}
+                locale={locale}
                 onOpen={(openedItem, openedIndex) =>
                   setQuickView({ item: openedItem, index: openedIndex })
                 }
