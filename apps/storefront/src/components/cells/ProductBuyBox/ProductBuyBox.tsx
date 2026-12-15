@@ -29,6 +29,7 @@ import {
 } from "@mercurjs/types"
 import { ProductCustomization } from "@/components/cells/ProductCustomization/ProductCustomization"
 import { whatsappHref } from "@/data/support"
+import { captureFlySource, flyToCartThen } from "@/lib/helpers/fly-to-cart"
 import { toast } from "@/lib/helpers/toast"
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
@@ -233,7 +234,10 @@ export const ProductBuyBox = ({
     activeSeller?.default_leadtime_to_ship ??
     null
 
-  const addSelectedOffer = async (showCartDrawer: boolean) => {
+  const addSelectedOffer = async (
+    showCartDrawer: boolean,
+    event?: React.MouseEvent<HTMLButtonElement>
+  ) => {
     if (!winnerOffer || isAddToCartDisabled) return false
 
     if (customizationConfig) {
@@ -277,6 +281,19 @@ export const ProductBuyBox = ({
       metadata: { offer_id: winnerOffer.id, ...customizationMetadata },
     }
 
+    // Capture the fly-animation source now (the clicked element), but only
+    // open the drawer after the server confirms the add — opening on
+    // animation-end flashed an empty/optimistic cart when the add failed.
+    const flySource = showCartDrawer
+      ? captureFlySource({
+          imageUrl: product.thumbnail,
+          imageElement: document.querySelector(
+            '[data-testid="product-carousel-image-0"]'
+          ),
+          fromElement: event?.currentTarget ?? null,
+        })
+      : null
+
     try {
       await addToCart({
         offerId: winnerOffer.id,
@@ -287,9 +304,10 @@ export const ProductBuyBox = ({
       })
       // Drawer opens only after the server confirms the add; quantity is
       // reset only on success so a failure keeps the buyer's choice.
+      // flyToCartThen runs the callback even when no source was captured.
       setQuantity(1)
       if (showCartDrawer) {
-        openDrawer()
+        flyToCartThen(flySource, openDrawer)
       }
       return true
     } catch (error) {
@@ -550,7 +568,7 @@ export const ProductBuyBox = ({
             Buy now
           </Button>
           <Button
-            onClick={() => addSelectedOffer(true)}
+            onClick={event => void addSelectedOffer(true, event)}
             disabled={isAddToCartDisabled || isAddingItem}
             loading={isAddingItem}
             className="hidden w-full justify-center py-3 uppercase lg:flex"
@@ -674,10 +692,10 @@ export const ProductBuyBox = ({
           </Button>
           <Button
             size="large"
-            onClick={() =>
+            onClick={event =>
               isSelectionMissing
                 ? scrollToVariants()
-                : void addSelectedOffer(true)
+                : void addSelectedOffer(true, event)
             }
             disabled={
               (!isSelectionMissing && isAddToCartDisabled) || isAddingItem

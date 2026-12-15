@@ -8,6 +8,7 @@ import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedL
 import { useCartContext } from "@/components/providers"
 import { useCartDrawer } from "@/components/providers/Cart/drawer"
 import { getOfferAmount, getOfferStock, type StoreOffer } from "@/lib/helpers/buybox"
+import { captureFlySource, flyToCartThen } from "@/lib/helpers/fly-to-cart"
 import { convertToLocale } from "@/lib/helpers/money"
 import { cn } from "@/lib/utils"
 
@@ -20,7 +21,7 @@ export const OfferCard = ({
   locale: string
   className?: string
 }) => {
-  const { addToCart, cart, isAddingItem } = useCartContext()
+  const { addToCart, cart, isLinePending } = useCartContext()
   const { openDrawer } = useCartDrawer()
 
   const product = offer.product
@@ -40,14 +41,18 @@ export const OfferCard = ({
   const isStockMaxLimitReached = quantityInCart >= stock
   const isAddToCartDisabled = !hasPrice || !stock || isStockMaxLimitReached
 
-  const handleAddToCart = async () => {
+  const handleAddToCart = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (isAddToCartDisabled) return
 
     const total = amount as number
     const subtotal =
       offer.calculated_price?.calculated_amount_without_tax ?? total
 
-    openDrawer()
+    const source = captureFlySource({
+      imageUrl: product?.thumbnail,
+      fromElement: event.currentTarget,
+    })
+    flyToCartThen(source, openDrawer)
 
     try {
       await addToCart({
@@ -132,7 +137,7 @@ export const OfferCard = ({
         <Button
           onClick={handleAddToCart}
           disabled={isAddToCartDisabled}
-          loading={isAddingItem}
+          loading={isLinePending({ metadata: { offer_id: offer.id } })}
           className="w-full uppercase py-3 flex justify-center"
           data-testid="offer-card-add-to-cart-button"
         >

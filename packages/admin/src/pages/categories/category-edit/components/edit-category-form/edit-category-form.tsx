@@ -22,9 +22,13 @@ const EditCategorySchema = z.object({
   status: z.enum(["active", "inactive"]),
   visibility: z.enum(["public", "internal"]),
   showInStudioRail: z.boolean().optional(),
+  showInShoesArc: z.boolean().optional(),
+  showInWatchArc: z.boolean().optional(),
 })
 
 const STUDIO_RAIL_CATEGORY_KEY = "show_in_studio_rail"
+const SHOES_ARC_CATEGORY_KEY = "show_in_shoes_arc"
+const WATCH_ARC_CATEGORY_KEY = "show_in_watch_arc"
 
 const readFlag = (value: unknown) => value === true || value === "true"
 
@@ -48,6 +52,8 @@ export const EditCategoryForm = ({ category }: EditCategoryFormProps) => {
       status: category.is_active ? "active" : "inactive",
       visibility: category.is_internal ? "internal" : "public",
       showInStudioRail: readFlag(category.metadata?.[STUDIO_RAIL_CATEGORY_KEY]),
+      showInShoesArc: readFlag(category.metadata?.[SHOES_ARC_CATEGORY_KEY]),
+      showInWatchArc: readFlag(category.metadata?.[WATCH_ARC_CATEGORY_KEY]),
     },
   })
 
@@ -63,6 +69,8 @@ export const EditCategoryForm = ({ category }: EditCategoryFormProps) => {
         metadata: {
           ...(category.metadata ?? {}),
           [STUDIO_RAIL_CATEGORY_KEY]: Boolean(data.showInStudioRail),
+          [SHOES_ARC_CATEGORY_KEY]: Boolean(data.showInShoesArc),
+          [WATCH_ARC_CATEGORY_KEY]: Boolean(data.showInWatchArc),
         },
       },
       {
@@ -218,6 +226,54 @@ export const EditCategoryForm = ({ category }: EditCategoryFormProps) => {
                       </Form.Label>
                       <Text size="small" className="text-ui-fg-subtle">
                         {t("categories.fields.studioRail.hint")}
+                      </Text>
+                    </div>
+                  </div>
+                </Form.Item>
+              )}
+            />
+            <Form.Field
+              control={form.control}
+              name="showInShoesArc"
+              render={({ field }) => (
+                <Form.Item>
+                  <div className="flex items-start gap-x-3">
+                    <Switch
+                      dir="ltr"
+                      checked={Boolean(field.value)}
+                      onCheckedChange={field.onChange}
+                      data-testid="category-shoes-arc-switch"
+                    />
+                    <div className="flex flex-col gap-y-1">
+                      <Form.Label>
+                        {t("categories.fields.shoesArc.label")}
+                      </Form.Label>
+                      <Text size="small" className="text-ui-fg-subtle">
+                        {t("categories.fields.shoesArc.hint")}
+                      </Text>
+                    </div>
+                  </div>
+                </Form.Item>
+              )}
+            />
+            <Form.Field
+              control={form.control}
+              name="showInWatchArc"
+              render={({ field }) => (
+                <Form.Item>
+                  <div className="flex items-start gap-x-3">
+                    <Switch
+                      dir="ltr"
+                      checked={Boolean(field.value)}
+                      onCheckedChange={field.onChange}
+                      data-testid="category-watch-arc-switch"
+                    />
+                    <div className="flex flex-col gap-y-1">
+                      <Form.Label>
+                        {t("categories.fields.watchArc.label")}
+                      </Form.Label>
+                      <Text size="small" className="text-ui-fg-subtle">
+                        {t("categories.fields.watchArc.hint")}
                       </Text>
                     </div>
                   </div>

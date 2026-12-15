@@ -20,14 +20,17 @@ export const CustomCarousel = ({
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
     align,
+    dragFree: true,
   })
 
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const [canScroll, setCanScroll] = useState(false)
 
   const maxStep = items.length
 
   const onSelect = useCallback((emblaApi: EmblaCarouselType) => {
     setSelectedIndex(emblaApi.selectedScrollSnap())
+    setCanScroll(emblaApi.canScrollPrev() || emblaApi.canScrollNext())
   }, [])
 
   useEffect(() => {
@@ -37,12 +40,21 @@ export const CustomCarousel = ({
     emblaApi.on("reInit", onSelect).on("select", onSelect)
   }, [emblaApi, onSelect])
 
-  const changeSlideHandler = useCallback(
-    (index: number) => {
-      if (!emblaApi) return
-      emblaApi.scrollTo(index)
+  const scrollPrev = useCallback(() => emblaApi?.scrollPrev(), [emblaApi])
+  const scrollNext = useCallback(() => emblaApi?.scrollNext(), [emblaApi])
+
+  const onKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault()
+        scrollPrev()
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault()
+        scrollNext()
+      }
     },
-    [emblaApi]
+    [scrollPrev, scrollNext]
   )
 
   const arrowColor = {
@@ -51,16 +63,27 @@ export const CustomCarousel = ({
   }
 
   return (
-    <div className="embla relative w-full flex justify-center">
+    <div className="embla relative w-full">
       <div
-        className="embla__viewport overflow-hidden rounded-xs w-full xl:flex xl:justify-center"
+        className="embla__viewport overflow-hidden rounded-xs w-full cursor-grab active:cursor-grabbing"
         ref={emblaRef}
+        tabIndex={0}
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Products carousel"
+        onKeyDown={onKeyDown}
       >
-        <div className="embla__container flex">
-          {items.map((slide) => slide)}
+        <div className="embla__container flex gap-4 select-none sm:gap-6">
+          {items.map((slide, index) => (
+            <div key={index} className="shrink-0">
+              {slide}
+            </div>
+          ))}
         </div>
+      </div>
 
-        <div className="flex justify-between items-center mt-4 sm:hidden">
+      {canScroll && items.length > 1 && (
+        <div className="flex justify-between items-center mt-4">
           <div className="w-1/2">
             <Indicator
               variant={variant}
@@ -68,16 +91,26 @@ export const CustomCarousel = ({
               step={selectedIndex + 1}
             />
           </div>
-          <div>
-            <button onClick={() => changeSlideHandler(selectedIndex - 1)}>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Previous items"
+              onClick={scrollPrev}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:bg-gray-50"
+            >
               <ArrowLeftIcon color={arrowColor[variant]} />
             </button>
-            <button onClick={() => changeSlideHandler(selectedIndex + 1)}>
+            <button
+              type="button"
+              aria-label="Next items"
+              onClick={scrollNext}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white shadow-sm transition hover:bg-gray-50"
+            >
               <ArrowRightIcon color={arrowColor[variant]} />
             </button>
           </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
