@@ -99,57 +99,29 @@ const RailItem = ({
           <div className="studio-rail__sway">
             <div className="studio-rail__garment">
               <span className="studio-rail__face studio-rail__face--back">
-                {item.thumbnailDedicated ? (
+                <Image
+                  src={thumbnail}
+                  alt={item.title}
+                  fill
+                  draggable={false}
+                  sizes="(min-width: 768px) 16.67vw, 50vw"
+                  quality={85}
+                  className="studio-rail__image"
+                  priority={index < 6}
+                />
+              </span>
+              {showFrontOnHover && (
+                <span className="studio-rail__face studio-rail__face--front">
                   <Image
-                    src={thumbnail}
-                    alt={item.title}
-                    width={1024}
-                    height={1024}
-                    draggable={false}
-                    sizes="(min-width: 768px) 16.67vw, 50vw"
-                    quality={85}
-                    className="studio-rail__image studio-rail__image--fluid"
-                    priority={index < 6}
-                  />
-                ) : (
-                  <Image
-                    src={thumbnail}
-                    alt={item.title}
+                    src={front as string}
+                    alt=""
+                    aria-hidden="true"
                     fill
                     draggable={false}
                     sizes="(min-width: 768px) 16.67vw, 50vw"
                     quality={85}
                     className="studio-rail__image"
-                    priority={index < 6}
                   />
-                )}
-              </span>
-              {showFrontOnHover && (
-                <span className="studio-rail__face studio-rail__face--front">
-                  {item.frontDedicated ? (
-                    <Image
-                      src={front as string}
-                      alt=""
-                      aria-hidden="true"
-                      width={1024}
-                      height={1024}
-                      draggable={false}
-                      sizes="(min-width: 768px) 16.67vw, 50vw"
-                      quality={85}
-                      className="studio-rail__image studio-rail__image--fluid"
-                    />
-                  ) : (
-                    <Image
-                      src={front as string}
-                      alt=""
-                      aria-hidden="true"
-                      fill
-                      draggable={false}
-                      sizes="(min-width: 768px) 16.67vw, 50vw"
-                      quality={85}
-                      className="studio-rail__image"
-                    />
-                  )}
                 </span>
               )}
             </div>

@@ -386,8 +386,10 @@ button:disabled svg path {
 }
 
 .studio-rail__image {
-  /* Fallback (non-dedicated) photos: contain inside the garment box —
-     aspect preserved, never cropped, never overlapping a neighbour. */
+  /* Contain inside the slide column — never wider than the column, so a
+     photo can never be clipped by the rail edge or painted over by a
+     neighbour. Portrait rail photos fill the column height; square or wide
+     photos scale down to the column width instead of being cropped. */
   object-fit: contain;
   object-position: center top;
   mix-blend-mode: multiply;
@@ -408,16 +410,6 @@ button:disabled svg path {
   display: flex;
   justify-content: center;
   overflow: visible;
-}
-
-/* Dedicated rail photos: height-driven, aspect preserved, centred. The
-   photo's white margins may extend past the column (invisible via multiply
-   on the white page) while the garment itself — narrow side profile at
-   rest, widened front on hover — always fits uncropped. */
-.studio-rail__image--fluid {
-  height: 100%;
-  width: auto;
-  max-width: none;
 }
 
 .studio-rail__shadow {

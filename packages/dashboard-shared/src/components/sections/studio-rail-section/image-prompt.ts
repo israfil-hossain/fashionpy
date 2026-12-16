@@ -1,8 +1,8 @@
 const COMMON_RULES = `Rules for the single image:
 - Output exactly one image containing one single view.
-- Square (1:1) image, 1024x1024 or larger, with a solid pure white (#FFFFFF) background. No alpha channel, no transparency, no checkerboard.
+- Portrait 1:2 image, 1024x2048 or larger, with a solid pure white (#FFFFFF) background. No alpha channel, no transparency, no checkerboard. The storefront rail renders portrait images at full height; square or landscape crops look small and are not used at full size.
 - Only the garment and its hanger are visible against the white background. Nothing else is behind them.
-- The garment fills about 80% of the frame height with even margins.
+- The garment fills about 85% of the frame height with even margins.
 - Keep the exact colors, print, embroidery and design of the reference garment. Realistic fabric texture, soft even studio light, sharp edges.
 - Keep the whole garment uncropped and unchanged.`
 

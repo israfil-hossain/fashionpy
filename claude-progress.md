@@ -4,6 +4,46 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail: no more cross-product cropping (2026-12-16)
+
+Production symptom: products half-cut by the neighbouring product, plus one
+product rendering very small. Root cause confirmed by browser experiments:
+every rail photo was height-driven with `width: auto`, so images wider than
+their 12-up column (square/wide/front-view photos) overflowed; the
+neighbour's white photo background is painted opaque over that overflow
+because Embla's slide transform + sway/tilt/rotateY each create a stacking
+context that traps `mix-blend-mode: multiply` (removing the garment
+transform and moving the blend to the slide both changed nothing). Fix:
+all rail faces now render `fill` + `object-fit: contain` inside the column
+— an image can never exceed its slide, so no neighbour can cover it and
+the rail's `overflow: hidden` cannot clip it; portrait photos still fill
+the column height, square/wide ones scale down instead of cropping.
+Removed the now-dead `--fluid` sizing, `thumbnailDedicated`/`frontDedicated`
+flags and their plumbing. Future rail images: prompt spec changed from
+square 1:1 to portrait 1:2 (1024x2048, garment ~85% height) so new/regenerated
+images fill the tall column (packages/dashboard-shared studio-rail
+image-prompt). Verified on built :3100 (API :9000): @1440/1024/390 no
+garment painted outside its column (worst 4.2px = sway rotation), no
+on-screen product clipped by the rail edge, slides never overlap, 12-up
+preserved, hover widens 12.5% + flips above neighbours, mobile tap expands
+and flips; a 1:2 test image fills 233px height in a 120px column. Lint
+clean; storefront build 3/3; tsc only the 4 pre-existing generated-file
+errors. Local demo products use square stock photos so they now render
+contained (~118px) rather than overflowing — production portrait assets
+keep their tall look.
+
+## Session — Local studio rail demo data (2026-12-16)
+
+`apps/api/src/scripts/seed-studio-rail.ts` (idempotent, `bunx medusa exec
+./src/scripts/seed-studio-rail.ts`) flags up to 12 published products with
+images per Men/Women/Baby category with `metadata.show_in_studio_rail` so
+the local rail has a full rack instead of one item per tab. Ran locally:
+35 products flagged (12/12/11 new + 1 existing; 36 total). Verified on
+built :3100: rail slides Men 13 / Women 12 / Baby 12, all with images.
+Caveat unchanged: products without dedicated rail imagery render as
+in-box contain (their off-white photo rectangle is visible), and the local
+seed hoodie thumbnail is a front view. Script is uncommitted.
+
 ## Session — Shoes Arc hero size + arc image quality (2026-12-16)
 
 Focused shoe enlarged and arcs served sharp. `ProductArcClient` now owns
