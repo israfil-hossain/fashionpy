@@ -12,6 +12,7 @@ import { Alert } from '@/components/atoms/Alert/Alert';
 import { LabeledInput } from '@/components/cells';
 import { login, loginWithGoogle, transferCart } from '@/lib/data/customer';
 import { safeRedirectPath } from '@/lib/helpers/safe-redirect';
+import { reloadForStaleServerAction } from '@/lib/helpers/stale-server-action';
 import { toast } from '@/lib/helpers/toast';
 import { GoogleIcon } from '@/icons';
 
@@ -66,22 +67,32 @@ const Form = ({
     formData.append('email', data.email);
     formData.append('password', data.password);
 
-    const res = await login(formData);
+    try {
+      const res = await login(formData);
 
-    if (res.success) {
-      await transferCart().catch(() => undefined);
-      if (onSuccess) {
-        // Login modal: the caller decides what happens next (close +
-        // resume the blocked action) instead of navigating away.
-        await onSuccess();
+      if (res.success) {
+        await transferCart().catch(() => undefined);
+        if (onSuccess) {
+          // Login modal: the caller decides what happens next (close +
+          // resume the blocked action) instead of navigating away.
+          await onSuccess();
+          return;
+        }
+        // Full navigation so the server layout re-renders with the fresh
+        // session — the client router can otherwise reuse the cached
+        // logged-out layout (SPEC-011 chatbot gate depends on it).
+        window.location.href = returnTo ?? '/user';
+      } else {
+        toast.error({ title: res.message || 'An error occurred. Please try again.' });
+      }
+    } catch (error) {
+      // Tab opened before the last deploy: its server-action ids no
+      // longer exist (409). Reload to pick up the current build instead
+      // of failing every retry.
+      if (reloadForStaleServerAction(error)) {
         return;
       }
-      // Full navigation so the server layout re-renders with the fresh
-      // session — the client router can otherwise reuse the cached
-      // logged-out layout (SPEC-011 chatbot gate depends on it).
-      window.location.href = returnTo ?? '/user';
-    } else {
-      toast.error({ title: res.message || 'An error occurred. Please try again.' });
+      toast.error({ title: 'An error occurred. Please try again.' });
     }
 
     setIsAuthError(false);
@@ -101,6 +112,11 @@ const Form = ({
       }
 
       toast.error({ title: !res.success ? res.message : 'An error occurred. Please try again.' });
+    } catch (error) {
+      if (reloadForStaleServerAction(error)) {
+        return;
+      }
+      toast.error({ title: 'Unable to start Google sign-in. Please try again.' });
     } finally {
       setIsGoogleSubmitting(false);
     }

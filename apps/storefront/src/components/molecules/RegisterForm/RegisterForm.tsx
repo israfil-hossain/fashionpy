@@ -16,6 +16,7 @@ import { Container } from "@medusajs/ui"
 import Link from "next/link"
 import { PasswordValidator } from "@/components/cells/PasswordValidator/PasswordValidator"
 import { safeRedirectPath } from "@/lib/helpers/safe-redirect"
+import { reloadForStaleServerAction } from "@/lib/helpers/stale-server-action"
 import { toast } from "@/lib/helpers/toast"
 import { GoogleIcon } from "@/icons"
 
@@ -70,7 +71,16 @@ const Form = () => {
     formData.append("last_name", data.lastName)
     formData.append("phone", data.phone)
 
-    const res = await signup(formData)
+    let res
+    try {
+      res = await signup(formData)
+    } catch (error) {
+      if (reloadForStaleServerAction(error)) {
+        return
+      }
+      toast.error({ title: 'An error occurred. Please try again.' })
+      return
+    }
 
     if (res && !res?.id) {
       // Temporary solution. Check also for status code when it's fixed by backend
@@ -96,6 +106,11 @@ const Form = () => {
       }
 
       toast.error({ title: !res.success ? res.message : 'An error occurred. Please try again.' })
+    } catch (error) {
+      if (reloadForStaleServerAction(error)) {
+        return
+      }
+      toast.error({ title: 'Unable to start Google sign-in. Please try again.' })
     } finally {
       setIsGoogleSubmitting(false)
     }
