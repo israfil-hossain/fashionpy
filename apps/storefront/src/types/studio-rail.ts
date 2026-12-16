@@ -18,6 +18,10 @@ export type StudioRailItem = {
   frontImage?: string | null;
   /** Second distinct image — the quick view's Back tab. */
   backImage?: string | null;
+  /** True when the thumbnail is the dedicated rail side image (metadata). */
+  thumbnailDedicated?: boolean;
+  /** True when the front image is the dedicated rail front image (metadata). */
+  frontDedicated?: boolean;
   variants?: StudioRailVariant[];
   price?: string;
   originalPrice?: string;

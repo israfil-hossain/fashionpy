@@ -239,10 +239,11 @@ button:disabled svg path {
   --track-pad: 24px;
   --slide-basis: 8.3333%;
   /* Slide height frozen at the previous 6-up rail height (16.6667vw garment
-     + 20px shadow + 44px caption). The garment is portrait (1/2 below), so
-     at 12 across it fills that same height at rest — the size previously
-     only reached on hover — in a narrow column. */
+     + 20px shadow + 44px caption). Garment height is a fixed token so it
+     never changes when a hovered/expanded slide widens — only its width
+     (and the room around it) grows, so nothing is ever cropped. */
   --slide-h: calc(16.6667vw + 64px);
+  --garment-h: calc(16.6667vw - 8px);
   --rail-tilt: 0deg;
   position: relative;
   width: 100%;
@@ -345,6 +346,7 @@ button:disabled svg path {
   min-width: 0;
   height: var(--slide-h);
   padding: 0 2px;
+  transition: flex-basis 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio-rail__link {
@@ -375,22 +377,18 @@ button:disabled svg path {
   position: relative;
   z-index: 1;
   width: 100%;
-  /* Portrait: height is twice the 12-up column width, matching the height
-     the square garment only reached when a hovered slide widened to 6-up. */
-  aspect-ratio: 1 / 2;
+  height: var(--garment-h);
   margin: 0;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
-  transition: transform 0.85s cubic-bezier(0.34, 1.32, 0.64, 1);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
 .studio-rail__image {
-  /* Rail sources are square with the garment at ~80% of frame height;
-     cover scales them to the portrait box height (same rendered garment
-     height for side and front views) and crops the sides inside this box,
-     so a garment can never spill over a neighbour. */
-  object-fit: cover;
+  /* Fallback (non-dedicated) photos: contain inside the garment box —
+     aspect preserved, never cropped, never overlapping a neighbour. */
+  object-fit: contain;
   object-position: center top;
   mix-blend-mode: multiply;
   backface-visibility: hidden;
@@ -400,6 +398,26 @@ button:disabled svg path {
   -webkit-user-drag: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* One face of the garment (side/back or front). Wrappers carry the flip
+   transforms; images inside just render. */
+.studio-rail__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  overflow: visible;
+}
+
+/* Dedicated rail photos: height-driven, aspect preserved, centred. The
+   photo's white margins may extend past the column (invisible via multiply
+   on the white page) while the garment itself — narrow side profile at
+   rest, widened front on hover — always fits uncropped. */
+.studio-rail__image--fluid {
+  height: 100%;
+  width: auto;
+  max-width: none;
 }
 
 .studio-rail__shadow {
@@ -436,7 +454,8 @@ button:disabled svg path {
 
 .studio-rail__slide[data-selected="true"] .studio-rail__caption,
 .studio-rail__slide:hover .studio-rail__caption,
-.studio-rail__slide:focus-within .studio-rail__caption {
+.studio-rail__slide:focus-within .studio-rail__caption,
+.studio-rail__slide[data-expanded="true"] .studio-rail__caption {
   opacity: 1;
 }
 
@@ -462,10 +481,28 @@ button:disabled svg path {
   margin-top: 2px;
 }
 
-/* Hover/focus never resizes a slide: the portrait garment already has its
-   full height at rest. Hover only flips the garment to its front view and
-   fades in the caption (rules below), so neighbours never move or get
-   covered and all 12-up columns stay visible. */
+/* Hover/focus widens the slide slightly (1.5×): neighbours part animatedly
+   on both sides like garments on a real rail, the garment flips to its
+   front view uncropped in the extra width, and its height never changes.
+   The active slide paints above neighbours via z-index. */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .studio-rail__slide:hover {
+    flex-basis: 12.5%;
+  }
+}
+
+@media (min-width: 768px) {
+  .studio-rail__slide:focus-within {
+    flex-basis: 12.5%;
+  }
+}
+
+.studio-rail__slide:hover,
+.studio-rail__slide:focus-within,
+.studio-rail__slide[data-expanded="true"] {
+  position: relative;
+  z-index: 2;
+}
 
 .studio-rail__arrow {
   position: absolute;
@@ -506,7 +543,8 @@ button:disabled svg path {
 @media (max-width: 767px) {
   .studio-rail {
     --slide-basis: 25%;
-    --slide-h: calc(33.3333vw + 50px);
+    --slide-h: calc(50vw + 52px);
+    --garment-h: calc(50vw - 8px);
     --rail-y: 18px;
     --track-pad: 18px;
     padding: 16px 0 12px;
@@ -523,8 +561,10 @@ button:disabled svg path {
     padding: 0 2px;
   }
 
-  .studio-rail__garment {
-    aspect-ratio: 1 / 1;
+  /* Tap-to-expand (no hover on touch): the tapped garment widens 1.5× and
+     flips to its front view; neighbours part like on desktop hover. */
+  .studio-rail__slide[data-expanded="true"] {
+    flex-basis: 37.5%;
   }
 
   .studio-rail__caption {
@@ -594,41 +634,52 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
     animation: none;
   }
 
-  .studio-rail__tilt {
+  .studio-rail__tilt,
+  .studio-rail__slide {
     transition: none;
+  }
+
+  .studio-rail__slide:hover,
+  .studio-rail__slide:focus-within,
+  .studio-rail__slide[data-expanded="true"] {
+    flex-basis: var(--slide-basis);
   }
 }
 
-/* Studio rail — hovering flips the garment to its front view */
-.studio-rail__image--back {
+/* Studio rail — hover/focus/tap-expand flips the garment to its front view */
+.studio-rail__face--back {
   transform: rotateY(0deg);
-  transition: opacity 0.4s ease;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.studio-rail__image--front {
+.studio-rail__face--front {
   z-index: 1;
   opacity: 0;
   transform: rotateY(180deg);
-  transition: opacity 0.4s ease;
+  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio-rail__slide[data-has-front="true"]:hover .studio-rail__garment,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__garment {
+.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__garment,
+.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__garment {
   transform: rotateY(-180deg);
 }
 
-.studio-rail__slide[data-has-front="true"]:hover .studio-rail__image--back,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__image--back {
+.studio-rail__slide[data-has-front="true"]:hover .studio-rail__face--back,
+.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__face--back,
+.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__face--back {
   opacity: 0;
 }
 
-.studio-rail__slide[data-has-front="true"]:hover .studio-rail__image--front,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__image--front {
+.studio-rail__slide[data-has-front="true"]:hover .studio-rail__face--front,
+.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__face--front,
+.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__face--front {
   opacity: 1;
 }
 
 .studio-rail__slide[data-has-front="true"]:hover .studio-rail__shadow,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__shadow {
+.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__shadow,
+.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__shadow {
   transform: scaleX(0.86);
   opacity: 0.65;
 }
@@ -952,20 +1003,22 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
 @media (prefers-reduced-motion: reduce) {
   .studio-rail__garment,
   .studio-rail__shadow,
-  .studio-rail__image--back,
-  .studio-rail__image--front {
+  .studio-rail__face--back,
+  .studio-rail__face--front {
     transition: none;
   }
 
-  .studio-rail__image--back,
-  .studio-rail__image--front,
+  .studio-rail__face--back,
+  .studio-rail__face--front,
   .studio-rail__slide[data-has-front="true"]:hover .studio-rail__garment,
-  .studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__garment {
+  .studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__garment,
+  .studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__garment {
     transform: none;
   }
 
   .studio-rail__slide[data-has-front="true"]:hover .studio-rail__shadow,
-  .studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__shadow {
+  .studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__shadow,
+  .studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__shadow {
     transform: none;
   }
 

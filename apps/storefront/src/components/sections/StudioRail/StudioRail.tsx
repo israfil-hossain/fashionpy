@@ -104,6 +104,8 @@ const toRailItem = (
     thumbnail,
     frontImage,
     backImage,
+    thumbnailDedicated: Boolean(metadataUrl(metadata.studio_rail_thumbnail)),
+    frontDedicated: Boolean(metadataUrl(metadata.studio_rail_front_image)),
     variants: (product.variants ?? []).map(variant => ({
       id: variant.id,
       title: variant.title,

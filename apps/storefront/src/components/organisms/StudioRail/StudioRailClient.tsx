@@ -15,15 +15,20 @@ const RailItem = ({
   item,
   index,
   selected,
+  expanded,
   locale,
-  onOpen
+  onOpen,
+  onToggleExpand
 }: {
   item: StudioRailItem;
   index: number;
   selected: boolean;
+  expanded: boolean;
   locale: string;
   onOpen: (item: StudioRailItem, index: number) => void;
+  onToggleExpand: (index: number) => void;
 }) => {
+  const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const style = {
     '--sway-delay': `${(index % 5) * -1.7}s`,
     '--sway-duration': `${7 + (index % 3) * 1.2}s`,
@@ -38,6 +43,7 @@ const RailItem = ({
     <li
       className="studio-rail__slide"
       data-selected={selected ? 'true' : undefined}
+      data-expanded={expanded ? 'true' : undefined}
       data-has-front={showFrontOnHover ? 'true' : undefined}
       style={style}
     >
@@ -52,6 +58,9 @@ const RailItem = ({
         onFocus={() => {
           void prefetchStudioRailOffers(item.id, locale);
         }}
+        onPointerDown={event => {
+          downRef.current = { x: event.clientX, y: event.clientY, t: Date.now() };
+        }}
         onClick={event => {
           // Left click opens the quick view; modified/middle clicks keep the
           // native link behaviour (new tab, download, …).
@@ -65,6 +74,23 @@ const RailItem = ({
           ) {
             return;
           }
+          // Narrow/touch screens have no hover: first tap expands the
+          // garment to its front view, tapping it again opens quick view.
+          // A moved/long press is a scroll or carousel drag, not a tap.
+          if (window.matchMedia('(max-width: 767px)').matches) {
+            const down = downRef.current;
+            const moved =
+              !down || Math.hypot(event.clientX - down.x, event.clientY - down.y) > 8 || Date.now() - down.t > 500;
+            if (moved) return;
+            event.preventDefault();
+            void prefetchStudioRailOffers(item.id, locale);
+            if (expanded) {
+              onOpen(item, index);
+            } else {
+              onToggleExpand(index);
+            }
+            return;
+          }
           event.preventDefault();
           onOpen(item, index);
         }}
@@ -72,25 +98,59 @@ const RailItem = ({
         <div className="studio-rail__tilt">
           <div className="studio-rail__sway">
             <div className="studio-rail__garment">
-              <Image
-                src={thumbnail}
-                alt={item.title}
-                fill
-                draggable={false}
-                sizes="(min-width: 768px) 8.33vw, 25vw"
-                className="studio-rail__image studio-rail__image--back"
-                priority={index < 6}
-              />
+              <span className="studio-rail__face studio-rail__face--back">
+                {item.thumbnailDedicated ? (
+                  <Image
+                    src={thumbnail}
+                    alt={item.title}
+                    width={1024}
+                    height={1024}
+                    draggable={false}
+                    sizes="(min-width: 768px) 16.67vw, 50vw"
+                    quality={85}
+                    className="studio-rail__image studio-rail__image--fluid"
+                    priority={index < 6}
+                  />
+                ) : (
+                  <Image
+                    src={thumbnail}
+                    alt={item.title}
+                    fill
+                    draggable={false}
+                    sizes="(min-width: 768px) 16.67vw, 50vw"
+                    quality={85}
+                    className="studio-rail__image"
+                    priority={index < 6}
+                  />
+                )}
+              </span>
               {showFrontOnHover && (
-                <Image
-                  src={front as string}
-                  alt=""
-                  aria-hidden="true"
-                  fill
-                  draggable={false}
-                  sizes="(min-width: 768px) 8.33vw, 25vw"
-                  className="studio-rail__image studio-rail__image--front"
-                />
+                <span className="studio-rail__face studio-rail__face--front">
+                  {item.frontDedicated ? (
+                    <Image
+                      src={front as string}
+                      alt=""
+                      aria-hidden="true"
+                      width={1024}
+                      height={1024}
+                      draggable={false}
+                      sizes="(min-width: 768px) 16.67vw, 50vw"
+                      quality={85}
+                      className="studio-rail__image studio-rail__image--fluid"
+                    />
+                  ) : (
+                    <Image
+                      src={front as string}
+                      alt=""
+                      aria-hidden="true"
+                      fill
+                      draggable={false}
+                      sizes="(min-width: 768px) 16.67vw, 50vw"
+                      quality={85}
+                      className="studio-rail__image"
+                    />
+                  )}
+                </span>
               )}
             </div>
           </div>
@@ -132,6 +192,7 @@ export const StudioRailClient = ({
 
   const [active, setActive] = useState(initialKey);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [quickView, setQuickView] = useState<{ item: StudioRailItem; index: number } | null>(
     null
   );
@@ -184,6 +245,7 @@ export const StudioRailClient = ({
     emblaApi.reInit();
     emblaApi.scrollTo(0, true);
     setSelectedIndex(0);
+    setExpandedIndex(null);
     emblaApi.rootNode().style.setProperty('--rail-tilt', '0deg');
   }, [emblaApi, active, group.items.length]);
 
@@ -201,14 +263,28 @@ export const StudioRailClient = ({
         event.preventDefault();
         scrollNext();
       }
+      if (event.key === 'Escape') {
+        setExpandedIndex(null);
+      }
     },
     [scrollPrev, scrollNext]
   );
+
+  const onViewportPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!(event.target as HTMLElement).closest('.studio-rail__slide')) {
+      setExpandedIndex(null);
+    }
+  }, []);
+
+  const onToggleExpand = useCallback((index: number) => {
+    setExpandedIndex(index);
+  }, []);
 
   return (
     <section
       className="studio-rail"
       aria-labelledby="studio-rail-heading"
+      onPointerDown={onViewportPointerDown}
     >
       <div className="studio-rail__header">
         <div className="studio-rail__intro">
@@ -271,7 +347,9 @@ export const StudioRailClient = ({
                 item={item}
                 index={index}
                 selected={index === selectedIndex}
+                expanded={index === expandedIndex}
                 locale={locale}
+                onToggleExpand={onToggleExpand}
                 onOpen={(openedItem, openedIndex) =>
                   setQuickView({ item: openedItem, index: openedIndex })
                 }

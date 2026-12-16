@@ -4,21 +4,26 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
-## Session — Studio rail tall portrait garment, flip-only hover (2026-12-16)
+## Session — Studio rail interactive hanger rail (2026-12-16)
 
-Supersedes the hover-widening in `55c1b7793`: at-rest garments were too
-small to read. Garment is now portrait (`aspect-ratio: 1/2`, `object-fit:
-cover` on the square sources) filling the frozen slide height at rest —
-the size previously only reached on hover — at 12 across (≥768 incl.
-laptop 1024, 4 mobile square). Hover/focus widening removed entirely:
-hover only flips side→front + caption, neighbours never move/overflow.
-Slide padding 6px→2px (mobile 4px→2px); image `sizes` fixed to 8.33vw/25vw.
-Earlier same-day work in `55c1b7793` stands: arc transparency, rail price
-fallbacks. Evidence in SPEC-008 (2026-12-16 tall-garment entry): built
-storefront on :3100 via Playwright — @1440 garment 118×233 rest=hover,
-@1024 12.0/row garment 82×163, @390 94×94 square; front opacity 0→1 with
-flex-basis unchanged. Local DB still 1 rail item/tab (neighbour proof is
-width math + no hover resize). Uncommitted.
+Per the Studio Hanger Rail spec, superseding the flip-only tall garment in
+`4da928c7b`: side angle by default; hover/focus/tap rotates to full front
+and widens the slide 1.5× (12.5% / mobile 37.5%) in 450ms spec easing so
+neighbours part, active slide `z-index: 2`, garment height fixed
+(`--garment-h`, never changes on expand). `cover` removed — dedicated
+photos render height-driven contain (aspect preserved, centred, garment
+never cropped; per-face `thumbnailDedicated`/`frontDedicated` flags),
+fallbacks use in-box contain. Mobile portrait tall (187px @390, 4 across);
+tap1 expands, tap2 on expanded opens quick view, outside/Escape collapses,
+drag ≠ tap. Desktop blur fixed: height-based `sizes` (16.67vw/50vw) +
+`quality={85}` allowlisted in `next.config.ts` (Next 16 silently fell back
+to q75 without it; naturalWidth 119→240 @1440). Earlier same-day work in
+`55c1b7793` stands: arc transparency, rail price fallbacks. Evidence in
+SPEC-008 (2026-12-16 hanger-rail entry): Playwright 21/21 ALL_PASS on built
+:3100 (@1440 hover 120→180px height unchanged; @1024 12/row; @390 tap
+expand/collapse/quick-view/drag tests). Caveat: local seed thumbnail is a
+front view, so its at-rest garment is wide (true side images unaffected);
+local DB still 1 rail item/tab.
 
 ## Session — Login-gated single-page checkout + thana fix (2026-12-16), SPEC-025 `in_progress`, branch `feat/login-gated-checkout`
 
