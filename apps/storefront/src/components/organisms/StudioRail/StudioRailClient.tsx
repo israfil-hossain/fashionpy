@@ -7,9 +7,79 @@ import Image from 'next/image';
 
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
 import { ArrowLeftIcon, ArrowRightIcon } from '@/icons';
-import type { StudioRailGroup, StudioRailItem } from '@/types/studio-rail';
+import type { StudioRailBox, StudioRailGroup, StudioRailItem } from '@/types/studio-rail';
 
 import { StudioRailQuickView, prefetchStudioRailOffers } from './StudioRailQuickView';
+
+const RAIL_SIZES = '(min-width: 768px) 16.67vw, 62vw';
+
+const FaceImage = ({
+  src,
+  alt,
+  box,
+  priority,
+  ariaHidden
+}: {
+  src: string;
+  alt: string;
+  box?: StudioRailBox;
+  priority?: boolean;
+  ariaHidden?: boolean;
+}) => {
+  if (!box) {
+    return (
+      <Image
+        src={src}
+        alt={alt}
+        aria-hidden={ariaHidden ? 'true' : undefined}
+        fill
+        draggable={false}
+        sizes={RAIL_SIZES}
+        quality={85}
+        className="studio-rail__image"
+        priority={priority}
+      />
+    );
+  }
+
+  // Render the photo scaled so only the garment's measured bounds fill the
+  // trim frame; the frame itself is sized to the column, so nothing spills
+  // into a neighbouring product.
+  return (
+    <span
+      className="studio-rail__trim"
+      style={
+        {
+          '--trim-ar': box.ar,
+          '--trim-x': box.x,
+          '--trim-y': box.y,
+          '--trim-w': box.w,
+          '--trim-h': box.h
+        } as React.CSSProperties
+      }
+    >
+      <Image
+        src={src}
+        alt={alt}
+        aria-hidden={ariaHidden ? 'true' : undefined}
+        fill
+        draggable={false}
+        sizes={RAIL_SIZES}
+        quality={85}
+        className="studio-rail__image"
+        style={{
+          width: `${100 / box.w}%`,
+          height: `${100 / box.h}%`,
+          left: `${(-100 * box.x) / box.w}%`,
+          top: `${(-100 * box.y) / box.h}%`,
+          maxWidth: 'none',
+          objectFit: 'fill'
+        }}
+        priority={priority}
+      />
+    </span>
+  );
+};
 
 const RailItem = ({
   item,
@@ -99,28 +169,20 @@ const RailItem = ({
           <div className="studio-rail__sway">
             <div className="studio-rail__garment">
               <span className="studio-rail__face studio-rail__face--back">
-                <Image
+                <FaceImage
                   src={thumbnail}
                   alt={item.title}
-                  fill
-                  draggable={false}
-                  sizes="(min-width: 768px) 16.67vw, 50vw"
-                  quality={85}
-                  className="studio-rail__image"
+                  box={item.thumbnailBox}
                   priority={index < 6}
                 />
               </span>
               {showFrontOnHover && (
                 <span className="studio-rail__face studio-rail__face--front">
-                  <Image
+                  <FaceImage
                     src={front as string}
                     alt=""
-                    aria-hidden="true"
-                    fill
-                    draggable={false}
-                    sizes="(min-width: 768px) 16.67vw, 50vw"
-                    quality={85}
-                    className="studio-rail__image"
+                    box={item.frontBox}
+                    ariaHidden
                   />
                 </span>
               )}

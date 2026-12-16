@@ -392,6 +392,9 @@ button:disabled svg path {
      photos scale down to the column width instead of being cropped. */
   object-fit: contain;
   object-position: center top;
+  /* Rail photos are shot on white; lift near-white stock backgrounds so the
+     frame edges blend into the page. */
+  filter: brightness(1.05);
   mix-blend-mode: multiply;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -409,7 +412,24 @@ button:disabled svg path {
   inset: 0;
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   overflow: visible;
+}
+
+/* Dedicated rail photos come with a measured garment box: the frame is that
+   box scaled to the column height (capped by the column width), and the
+   photo is offset inside it. Nothing overflows the column, so a product can
+   never be covered by its neighbour or cropped by the rail edge. */
+.studio-rail__trim {
+  position: relative;
+  width: min(100%, calc(var(--garment-h) * var(--trim-ar)));
+  max-height: 100%;
+  aspect-ratio: var(--trim-ar);
+  overflow: hidden;
+}
+
+.studio-rail__trim .studio-rail__image {
+  object-fit: fill;
 }
 
 .studio-rail__shadow {
@@ -535,8 +555,8 @@ button:disabled svg path {
 @media (max-width: 767px) {
   .studio-rail {
     --slide-basis: 25%;
-    --slide-h: calc(50vw + 52px);
-    --garment-h: calc(50vw - 8px);
+    --slide-h: calc(60vw + 52px);
+    --garment-h: calc(60vw - 8px);
     --rail-y: 18px;
     --track-pad: 18px;
     padding: 16px 0 12px;

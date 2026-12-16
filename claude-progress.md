@@ -4,6 +4,34 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail smart-trim garments (2026-12-16)
+
+Supersedes the fit-to-column (contain) look, which made products small. The
+API now measures each dedicated rail photo's garment bounds and stores them
+in `metadata.studio_rail_boxes` (`{x,y,w,h,ar}` fractions), so the
+storefront renders the garment trimmed to its own box scaled to the column
+height — big and uncropped, with the frame clipped inside its own column so
+neighbours can never cover it. Implementation: `apps/api/src/lib/
+studio-rail-box.ts` (sharp scan at 256px, corner-colour background keyed
+with tolerance, aspect kept; null on failure), idempotent fill script
+`apps/api/src/scripts/backfill-studio-rail-boxes.ts`, and subscriber
+`studio-rail-boxes.ts` on `product.updated` (change detection compares the
+resulting boxes, so failed image fetches cannot re-trigger an update loop).
+Storefront: `StudioRail.tsx` passes `thumbnailBox`/`frontBox` (dedicated
+images only; gallery fallbacks stay contained), `StudioRailClient` renders
+a `.studio-rail__trim` frame with inline crop offsets, CSS adds the trim
+frame, `brightness(1.05)` for near-white stock backgrounds and a taller
+mobile rail (`--garment-h` 50vw→60vw). Verified: trim helper 9/9 (bun test;
+API Jest config is unrunnable in this env — pre-existing `@medusajs/utils`
+resolution), backfill scanned 60 / analysed 6 images / updated 2 products,
+second run no-op; built :3100 @1440/1024/390 — trim frames never leave
+their slide, no page overflow, hover flips, local hoodie 118×159 (front
+view, ar .73) and a simulated side profile (ar .4) fills the 233px column
+height; API tsc 0 errors; storefront lint + build pass. Production rollout:
+run `bunx medusa exec ./src/scripts/backfill-studio-rail-boxes.ts` after
+deploy so existing products get boxes (new saves are handled by the
+subscriber); until then dedicated products render contained.
+
 ## Session — Studio rail: no more cross-product cropping (2026-12-16)
 
 Production symptom: products half-cut by the neighbouring product, plus one

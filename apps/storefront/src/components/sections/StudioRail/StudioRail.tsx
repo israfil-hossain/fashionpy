@@ -8,14 +8,17 @@ import { listProducts } from '@/lib/data/products';
 import { getBuyboxWinner, rankOffers, type StoreOffer } from '@/lib/helpers/buybox';
 import { getProductPrice } from '@/lib/helpers/get-product-price';
 import { convertToLocale } from '@/lib/helpers/money';
-import type { StudioRailGroup, StudioRailItem } from '@/types/studio-rail';
+import type { StudioRailBox, StudioRailGroup, StudioRailItem } from '@/types/studio-rail';
 
 type StudioRailMetadata = {
   show_in_studio_rail?: unknown;
   studio_rail_thumbnail?: unknown;
   studio_rail_front_image?: unknown;
   studio_rail_back_image?: unknown;
+  studio_rail_boxes?: unknown;
 };
+
+type RailBoxMap = Record<string, StudioRailBox>;
 
 const RAIL_PAGE_SIZE = 24;
 const MAX_RAIL_ITEMS = 48;
@@ -24,6 +27,26 @@ const isEnabled = (value: unknown) => value === true || value === 'true';
 
 const metadataUrl = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
+
+const readBox = (value: unknown): StudioRailBox | undefined => {
+  if (!value || typeof value !== 'object') return undefined;
+  const box = value as Record<string, unknown>;
+  const numbers = [box.x, box.y, box.w, box.h, box.ar].map(Number);
+  if (numbers.some(number => !Number.isFinite(number))) return undefined;
+  const [x, y, w, h, ar] = numbers;
+  if (w <= 0 || h <= 0 || ar <= 0 || x < 0 || y < 0) return undefined;
+  return { x, y, w, h, ar };
+};
+
+const readBoxes = (value: unknown): RailBoxMap => {
+  if (!value || typeof value !== 'object') return {};
+  const boxes: RailBoxMap = {};
+  for (const [url, box] of Object.entries(value as Record<string, unknown>)) {
+    const read = readBox(box);
+    if (read) boxes[url] = read;
+  }
+  return boxes;
+};
 
 const distinctImages = (product: HttpTypes.StoreProduct): string[] => {
   const seen = new Set<string>();
@@ -78,7 +101,10 @@ const toRailItem = (
 
   const { cheapestPrice } = getProductPrice({ product });
   const gallery = distinctImages(product);
-  const thumbnail = metadataUrl(metadata.studio_rail_thumbnail) ?? product.thumbnail;
+  const dedicatedThumbnail = metadataUrl(metadata.studio_rail_thumbnail);
+  const dedicatedFront = metadataUrl(metadata.studio_rail_front_image);
+  const boxes = readBoxes(metadata.studio_rail_boxes);
+  const thumbnail = dedicatedThumbnail ?? product.thumbnail;
   if (!thumbnail) return null;
 
   // The dedicated metadata images win when present. Otherwise the gallery
@@ -86,7 +112,7 @@ const toRailItem = (
   // front, the next distinct shot becomes the back. Products with fewer
   // images simply reuse the thumbnail so the rail/quick view stay complete.
   const frontImage =
-    metadataUrl(metadata.studio_rail_front_image) ??
+    dedicatedFront ??
     gallery.find(url => url !== thumbnail && url !== product.thumbnail) ??
     thumbnail;
   const backImage =
@@ -102,7 +128,9 @@ const toRailItem = (
     handle: product.handle,
     title: product.title,
     thumbnail,
+    thumbnailBox: dedicatedThumbnail ? boxes[dedicatedThumbnail] : undefined,
     frontImage,
+    frontBox: dedicatedFront && frontImage === dedicatedFront ? boxes[dedicatedFront] : undefined,
     backImage,
     variants: (product.variants ?? []).map(variant => ({
       id: variant.id,
