@@ -4,6 +4,31 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Shoes Arc hero size + arc image quality (2026-12-16)
+
+Focused shoe enlarged and arcs served sharp. `ProductArcClient` now owns
+per-kind metrics (`centreScale`/`decay` added to `ArcMetrics`; tag anchors
+read the same source): shoes iw `min(0.36W,440)` desktop / `min(0.58W,320)`
+mobile, centre 1.70 (×0.95 mobile), decay 1.40, stepX 0.21W/0.44W; watch
+constants untouched. Measured centre: 469→748 @1440 (+59%), 390→576 @1024,
+249→343 @390 (+37%, the max that fits the 366px section); focus contrast
+1.95×→2.4×; neighbours +29% @1440. Shoes section height
+`clamp(600px,78svh,740px)` for the taller hero; shoes image padding 6%→2%.
+Quality: `quality={85}` both arcs with per-kind `sizes` ladders
+(shoes 45–90vw ramp, watch 26–66vw) so served bitmap ≥ rendered CSS width
+at every breakpoint (watch was under-served 384 for 457 @1200 and 256 for
+367 @768). Fixed a pre-existing 768–1100px collision: the centred wheel
+rail ran under the size panel / add-to-bag button — rail now left-aligns
+under the title and the wheel narrows (`≤1200px`), shoes + watch.
+Verified on built :3100 with API :9000: 110/110 layout checks (rail clear,
+tag clear, no clipping, no overflowX @1920…390) + 22/22 quality checks
+(bitmap ≥ rendered, q85). Lint clean; build 3/3; tsc only the 4
+pre-existing `.next/dev` validator errors. Ceiling: shoes source is
+1024², so the 748px hero is 1.37× on retina (was 2.18× at 469) — sharper
+assets need re-export; watch photos are editorial shots with backgrounds,
+so their grey rectangles under stage-multiply are data, not blur.
+Storefront ESLint is broken in this env (jiti version) — pre-existing.
+
 ## Session — Studio rail interactive hanger rail (2026-12-16)
 
 Per the Studio Hanger Rail spec, superseding the flip-only tall garment in
@@ -2393,6 +2418,31 @@ second, runtime failure. Both are landed and prod is verified healthy.
 - Known local-DB limitation (pre-existing, also affects Studio Rail):
   `GET /store/offers` returns 0 here, so Add-to-bag resolves no winner
   locally; prices/tags/rendering are unaffected.
+
+## 2026-12-16 — Storefront: stale server-action login failures after deploy
+
+- **Root cause.** The 409s / `UnrecognizedActionError` in production come from
+  browser tabs that loaded the storefront before a redeploy. Next hashes each
+  server action id into the client bundle at build time; a new build rotates
+  every id, so an open tab keeps posting ids the new server does not have.
+  Confirmed live: POSTing the reported ids (`0035401bf5…`, `402cceba12…`) to
+  `https://fashionpy.com/bd` returns `409 Server Action unavailable.`, while
+  ids in the currently served chunks return a normal (non-409) response. The
+  backend/auth providers are not rejecting credentials — the action never
+  runs. Both email and Google login use server actions, so both fail the same
+  way. Login/register forms were the visible symptom; any action in a stale
+  tab is affected.
+- **Fix.** `apps/storefront/src/lib/helpers/stale-server-action.ts` detects
+  `UnrecognizedActionError` and triggers one `window.location.reload()` per
+  minute (sessionStorage guard prevents a loop when builds are genuinely
+  mismatched). Wired into email login, Google login, signup and Google signup
+  catch blocks so a stale tab heals on first submit instead of failing every
+  retry.
+- **Verified.** `bunx vitest run .../stale-server-action.spec.ts` 6/6 pass;
+  `bun run lint` (oxlint) pass; `cd apps/storefront && bun run build` pass.
+  Standalone `tsc --noEmit` still reports pre-existing SDK-generated type
+  errors plus vitest resolution in all storefront spec files; none in the
+  changed files. Not committed.
 
 ## Definition Of Done
 

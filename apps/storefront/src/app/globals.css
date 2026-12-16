@@ -1103,6 +1103,13 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
     height: clamp(580px, 74svh, 700px);
     min-height: 580px;
   }
+
+  /* The focused shoe is larger than the watch tile; give the arc extra
+     vertical room so the hero shoe, price tag and panel never collide. */
+  .product-arc[data-kind="shoes"] {
+    height: clamp(600px, 78svh, 740px);
+    min-height: 600px;
+  }
 }
 
 .product-arc__title-line {
@@ -1222,6 +1229,10 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
    brightness(1.07) lifts it to pure white first — otherwise the multiply
    leaves a faint grey box. */
 .product-arc[data-kind="shoes"] .product-arc__image {
+  /* Shoes are pre-cropped to their 320/150 frame, so the generic 6%
+     padding only shrinks the hero shoe; 2% keeps a hairline breathing
+     room without wasting the enlarged tile. */
+  padding: 2%;
   filter: brightness(1.07);
 }
 
@@ -1496,6 +1507,21 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   font-size: 9px;
   letter-spacing: 0.14em;
   color: var(--parc-mute);
+}
+
+/* Below ~1200px the centred rail would run under the right-hand size
+   panel / add-to-bag button, so align it with the title column and
+   narrow the wheel to keep clear of the panel. */
+@media (min-width: 721px) and (max-width: 1200px) {
+  .product-arc__rail {
+    left: clamp(20px, 4vw, 56px);
+    transform: none;
+    align-items: flex-start;
+  }
+
+  .product-arc__wheel {
+    width: min(230px, 28vw);
+  }
 }
 
 .product-arc__toast {

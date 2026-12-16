@@ -43,7 +43,16 @@ const titleLines = (title: string): string[] => {
   return lines;
 };
 
-type ArcMetrics = { W: number; H: number; mobile: boolean; iw: number; stepX: number; mediaH: number };
+type ArcMetrics = {
+  W: number;
+  H: number;
+  mobile: boolean;
+  iw: number;
+  stepX: number;
+  mediaH: number;
+  centreScale: number;
+  decay: number;
+};
 
 export const ProductArcClient = ({
   kind,
@@ -66,7 +75,16 @@ export const ProductArcClient = ({
   const bagRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<Array<HTMLDivElement | null>>([]);
 
-  const metricsRef = useRef<ArcMetrics>({ W: 0, H: 0, mobile: false, iw: 300, stepX: 200, mediaH: 140 });
+  const metricsRef = useRef<ArcMetrics>({
+    W: 0,
+    H: 0,
+    mobile: false,
+    iw: 300,
+    stepX: 200,
+    mediaH: 140,
+    centreScale: 1.38,
+    decay: 0.95
+  });
   const curRef = useRef(0);
   const targetRef = useRef(0);
   const activeRef = useRef(0);
@@ -170,12 +188,29 @@ export const ProductArcClient = ({
     const W = root.clientWidth;
     const H = root.clientHeight;
     const mobile = W <= 720;
-    const iw = mobile ? Math.min(W * 0.52, 280) : Math.min(W * 0.3, 340);
-    const stepX = mobile ? W * 0.36 : W * 0.19;
+    const watch = kind === 'watch';
+    // Shoes run a larger centre tile with a much steeper falloff so the
+    // focused shoe grows while neighbours keep roughly their old size.
+    const iw = watch
+      ? mobile
+        ? Math.min(W * 0.52, 280)
+        : Math.min(W * 0.3, 340)
+      : mobile
+        ? Math.min(W * 0.58, 320)
+        : Math.min(W * 0.36, 440);
+    const stepX = watch
+      ? mobile
+        ? W * 0.36
+        : W * 0.19
+      : mobile
+        ? W * 0.44
+        : W * 0.21;
+    const centreScale = (watch ? 1.38 : 1.7) * (mobile ? 0.95 : 1);
+    const decay = watch ? 0.95 : 1.4;
     // Rendered media height before arc scaling (CSS aspect ratios):
     // shoes 320/150 at full item width, watches 58% width at 4/5.
-    const mediaH = kind === 'watch' ? iw * 0.58 * (5 / 4) : iw * (150 / 320);
-    const metrics: ArcMetrics = { W, H, mobile, iw, stepX, mediaH };
+    const mediaH = watch ? iw * 0.58 * (5 / 4) : iw * (150 / 320);
+    const metrics: ArcMetrics = { W, H, mobile, iw, stepX, mediaH, centreScale, decay };
     metricsRef.current = metrics;
 
     itemRefs.current.forEach(el => {
@@ -195,9 +230,7 @@ export const ProductArcClient = ({
     const centre = pos(0, metrics);
     const tag = tagRef.current;
     if (tag) {
-      // Anchor the price tag just below the centred (focused) product:
-      // the centre item renders at scale 1.38 (0.95× on mobile).
-      const centreScale = 1.38 * (mobile ? 0.95 : 1);
+      // Anchor the price tag just below the centred (focused) product.
       const productBottom = centre.y + (mediaH * centreScale) / 2;
       tag.style.left = `${centre.x}px`;
       tag.style.top = `${productBottom + 14}px`;
@@ -254,7 +287,7 @@ export const ProductArcClient = ({
           const o = mod(i - cur + count / 2, count) - count / 2;
           const a = Math.abs(o);
           const p = pos(o, metrics);
-          const s = (1.38 / (1 + 0.95 * a)) * (metrics.mobile ? 0.95 : 1);
+          const s = metrics.centreScale / (1 + metrics.decay * a);
           let opacity = a <= 1 ? 1 - 0.45 * a : Math.max(0, 0.55 - (a - 1) * 0.2);
           opacity *= Math.max(0, Math.min(1, (3.4 - a) * 1.5));
           el.style.transform = `translate3d(${p.x - metrics.iw / 2}px,${p.y - metrics.mediaH / 2}px,0) scale(${s}) rotate(${-o * 2.5}deg)`;
@@ -267,8 +300,7 @@ export const ProductArcClient = ({
         const tag = tagRef.current;
         if (tag) {
           const centre = pos(0, metrics);
-          const centreScale = 1.38 * (metrics.mobile ? 0.95 : 1);
-          const productBottom = centre.y + (metrics.mediaH * centreScale) / 2;
+          const productBottom = centre.y + (metrics.mediaH * metrics.centreScale) / 2;
           tag.style.left = `${centre.x}px`;
           tag.style.top = `${productBottom + 14}px`;
         }
@@ -539,7 +571,12 @@ export const ProductArcClient = ({
                       src={decodeURIComponent(item.thumbnail)}
                       alt={item.title}
                       fill
-                      sizes="(min-width: 768px) 30vw, 52vw"
+                      sizes={
+                        kind === 'watch'
+                          ? '(min-width: 1680px) 26vw, (min-width: 1440px) 34vw, (min-width: 790px) 40vw, (min-width: 721px) 52vw, 66vw'
+                          : '(min-width: 1680px) 45vw, (min-width: 1440px) 52vw, (min-width: 1024px) 57vw, (min-width: 768px) 60vw, 90vw'
+                      }
+                      quality={85}
                       className="product-arc__image"
                       priority={i === 0}
                       draggable={false}
