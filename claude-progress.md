@@ -4,23 +4,21 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
-## Session — Studio rail 12-up hover rail + arc transparency + rail price fix (2026-12-16)
+## Session — Studio rail tall portrait garment, flip-only hover (2026-12-16)
 
-Studio rail now shows 12 across desktop / 4 mobile at the frozen previous
-rail height (slide `--slide-h`); hover/focus widens the slide 2× (flex-basis)
-so neighbours part like a real rail while the garment flips to front, and
-the price/CTA caption is an absolute overlay (no reserved space/shift).
-Rail price: offer amount falls back to `calculated_amount_without_tax`,
-per-field original-price merge, offer resolution whenever `cheapestPrice`
-unusable (`StudioRail.tsx`). Shoes/watch arcs fully transparent (section/
-card bg, border, shadow, glow, spot, ground shadow removed; stage-level
-multiply + brightness so off-white photos blend into the page).
-Evidence in SPEC-008 (2026-12-16 entry). Built storefront verified on :3100
-via Playwright (slide 120×304 @1440, hover 120→240px, mobile 98×180; arc
-computed styles transparent/none/0). Local DB has 1 rail item/tab and no
-priced rail product, so multi-item neighbour parting + priced caption not
-exercised locally. Uncommitted; concurrent checkout session edits in the
-same tree left untouched.
+Supersedes the hover-widening in `55c1b7793`: at-rest garments were too
+small to read. Garment is now portrait (`aspect-ratio: 1/2`, `object-fit:
+cover` on the square sources) filling the frozen slide height at rest —
+the size previously only reached on hover — at 12 across (≥768 incl.
+laptop 1024, 4 mobile square). Hover/focus widening removed entirely:
+hover only flips side→front + caption, neighbours never move/overflow.
+Slide padding 6px→2px (mobile 4px→2px); image `sizes` fixed to 8.33vw/25vw.
+Earlier same-day work in `55c1b7793` stands: arc transparency, rail price
+fallbacks. Evidence in SPEC-008 (2026-12-16 tall-garment entry): built
+storefront on :3100 via Playwright — @1440 garment 118×233 rest=hover,
+@1024 12.0/row garment 82×163, @390 94×94 square; front opacity 0→1 with
+flex-basis unchanged. Local DB still 1 rail item/tab (neighbour proof is
+width math + no hover resize). Uncommitted.
 
 ## Session — Login-gated single-page checkout + thana fix (2026-12-16), SPEC-025 `in_progress`, branch `feat/login-gated-checkout`
 

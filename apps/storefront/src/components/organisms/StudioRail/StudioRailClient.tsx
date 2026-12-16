@@ -77,7 +77,7 @@ const RailItem = ({
                 alt={item.title}
                 fill
                 draggable={false}
-                sizes="(min-width: 768px) 16.67vw, 33.33vw"
+                sizes="(min-width: 768px) 8.33vw, 25vw"
                 className="studio-rail__image studio-rail__image--back"
                 priority={index < 6}
               />
@@ -88,7 +88,7 @@ const RailItem = ({
                   aria-hidden="true"
                   fill
                   draggable={false}
-                  sizes="(min-width: 768px) 16.67vw, 33.33vw"
+                  sizes="(min-width: 768px) 8.33vw, 25vw"
                   className="studio-rail__image studio-rail__image--front"
                 />
               )}

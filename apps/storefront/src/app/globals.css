@@ -239,7 +239,9 @@ button:disabled svg path {
   --track-pad: 24px;
   --slide-basis: 8.3333%;
   /* Slide height frozen at the previous 6-up rail height (16.6667vw garment
-     + 20px shadow + 44px caption) so showing 12 across does not shrink it. */
+     + 20px shadow + 44px caption). The garment is portrait (1/2 below), so
+     at 12 across it fills that same height at rest — the size previously
+     only reached on hover — in a narrow column. */
   --slide-h: calc(16.6667vw + 64px);
   --rail-tilt: 0deg;
   position: relative;
@@ -342,8 +344,7 @@ button:disabled svg path {
   flex: 0 0 var(--slide-basis);
   min-width: 0;
   height: var(--slide-h);
-  padding: 0 6px;
-  transition: flex-basis 0.55s cubic-bezier(0.22, 0.8, 0.24, 1);
+  padding: 0 2px;
 }
 
 .studio-rail__link {
@@ -374,7 +375,9 @@ button:disabled svg path {
   position: relative;
   z-index: 1;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  /* Portrait: height is twice the 12-up column width, matching the height
+     the square garment only reached when a hovered slide widened to 6-up. */
+  aspect-ratio: 1 / 2;
   margin: 0;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
@@ -383,7 +386,11 @@ button:disabled svg path {
 }
 
 .studio-rail__image {
-  object-fit: contain;
+  /* Rail sources are square with the garment at ~80% of frame height;
+     cover scales them to the portrait box height (same rendered garment
+     height for side and front views) and crops the sides inside this box,
+     so a garment can never spill over a neighbour. */
+  object-fit: cover;
   object-position: center top;
   mix-blend-mode: multiply;
   backface-visibility: hidden;
@@ -455,20 +462,10 @@ button:disabled svg path {
   margin-top: 2px;
 }
 
-/* Hovered garment takes real space: its slide widens to the old 6-up width
-   and both neighbours slide apart, like pushing garments along a rail.
-   Height never changes — the garment only grows into the frozen slide. */
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .studio-rail__slide:hover {
-    flex-basis: 16.6667%;
-  }
-}
-
-@media (min-width: 768px) {
-  .studio-rail__slide:focus-within {
-    flex-basis: 16.6667%;
-  }
-}
+/* Hover/focus never resizes a slide: the portrait garment already has its
+   full height at rest. Hover only flips the garment to its front view and
+   fades in the caption (rules below), so neighbours never move or get
+   covered and all 12-up columns stay visible. */
 
 .studio-rail__arrow {
   position: absolute;
@@ -523,7 +520,7 @@ button:disabled svg path {
   }
 
   .studio-rail__slide {
-    padding: 0 4px;
+    padding: 0 2px;
   }
 
   .studio-rail__garment {
@@ -597,8 +594,7 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
     animation: none;
   }
 
-  .studio-rail__tilt,
-  .studio-rail__slide {
+  .studio-rail__tilt {
     transition: none;
   }
 }
