@@ -77,7 +77,7 @@ export const CartItemsProducts = ({
                       className="h-8 w-8"
                     />
                   )}
-                  {delete_item && <DeleteCartItemButton id={product.id} />}
+                  {delete_item && <DeleteCartItemButton id={product.id} productTitle={product.product_title} />}
                 </div>
               </div>
               <div className="lg:flex justify-between -mt-4 lg:mt-0">

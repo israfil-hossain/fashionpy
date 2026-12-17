@@ -226,7 +226,7 @@ const CartDrawerLine = ({
         </div>
         <div className="flex items-center justify-between">
           <UpdateCartItemButton quantity={item.quantity} lineItemId={item.id} compact />
-          <DeleteCartItemButton id={item.id} />
+          <DeleteCartItemButton id={item.id} productTitle={item.product_title} />
         </div>
       </div>
     </li>

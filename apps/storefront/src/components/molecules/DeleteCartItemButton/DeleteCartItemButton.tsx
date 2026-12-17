@@ -8,15 +8,21 @@ import { toast } from "@/lib/helpers/toast"
 export const DeleteCartItemButton = ({
   id,
   disabled,
+  productTitle,
 }: {
   id: string
   disabled?: boolean
+  productTitle?: string
 }) => {
   const { removeCartItem } = useCartContext()
 
   const handleDelete = async (id: string) => {
     try {
       await removeCartItem(id)
+      toast.success({
+        title: "Removed from cart",
+        description: productTitle,
+      })
     } catch (error) {
       console.error("Error deleting cart item:", error)
       toast.error({
