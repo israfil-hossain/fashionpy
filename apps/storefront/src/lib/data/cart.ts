@@ -687,14 +687,16 @@ export async function placeOrder(cartId?: string) {
       groupCustomerId !== undefined
         ? !!groupCustomerId
         : 'authorization' in headers;
-    redirect(
+
+    return {
+      ok: true as const,
+      error: null,
+      orderGroupId: res.data.order_group.id as string,
       isLoggedIn
-        ? `/user/orders/${res.data.order_group.id}`
-        : `/order/${res.data.order_group.id}/confirmed`
-    );
+    };
   }
 
-  return res;
+  return { ok: false as const, error: res.error };
 }
 
 export async function updateRegion(countryCode: string, currentPath: string) {

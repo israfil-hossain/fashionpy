@@ -18,6 +18,7 @@ import {
   removeWishlistItem,
 } from '@/lib/data/wishlist'
 import { isWishlistedProduct } from '@/lib/helpers/wishlist'
+import { toast } from '@/lib/helpers/toast'
 
 type WishlistContextValue = {
   customerId: string | null
@@ -154,6 +155,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           setWishlisted(productId, wasWishlisted)
           return
         }
+        toast.success({
+          title: wasWishlisted ? 'Removed from wishlist' : 'Added to wishlist',
+          description: wasWishlisted
+            ? 'The item was removed from your saved products.'
+            : 'Find it any time under My Wishlist.'
+        })
         router.refresh()
       } catch (error) {
         setWishlisted(productId, wasWishlisted)

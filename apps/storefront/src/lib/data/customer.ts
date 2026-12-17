@@ -12,7 +12,6 @@ import {
   getCacheOptions,
   getCacheTag,
   removeAuthToken,
-  removeCartId,
   setAuthReturnPath,
   setAuthToken,
   setCartId
@@ -160,19 +159,6 @@ export async function loginWithGoogle(redirectPath?: string) {
       message: (error as Error)?.message || 'Unable to start Google sign-in. Please try again.'
     };
   }
-}
-
-export async function signout() {
-  await removeAuthToken();
-
-  const customerCacheTag = await getCacheTag('customers');
-  revalidateTag(customerCacheTag, "max");
-
-  await removeCartId();
-
-  const cartCacheTag = await getCacheTag('carts');
-  revalidateTag(cartCacheTag, "max");
-  redirect(`/`);
 }
 
 export async function transferCart() {

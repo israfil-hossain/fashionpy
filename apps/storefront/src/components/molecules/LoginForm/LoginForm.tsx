@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { FieldError, FieldValues, FormProvider, useForm, useFormContext } from 'react-hook-form';
 
 import { Button } from '@/components/atoms/Button/Button';
@@ -13,7 +13,7 @@ import { LabeledInput } from '@/components/cells';
 import { login, loginWithGoogle, transferCart } from '@/lib/data/customer';
 import { safeRedirectPath } from '@/lib/helpers/safe-redirect';
 import { reloadForStaleServerAction } from '@/lib/helpers/stale-server-action';
-import { toast } from '@/lib/helpers/toast';
+import { toast, flashToast } from '@/lib/helpers/toast';
 import { GoogleIcon } from '@/icons';
 
 import { LoginFormData, loginFormSchema } from './schema';
@@ -54,8 +54,14 @@ const Form = ({
     register,
     formState: { errors, isSubmitting }
   } = useFormContext();
-  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const locale =
+    pathname.split('/')[1] || process.env.NEXT_PUBLIC_DEFAULT_REGION || 'bd';
+  const localize = (path: string) =>
+    path.startsWith(`/${locale}/`) || path === `/${locale}`
+      ? path
+      : `/${locale}${path.startsWith('/') ? path : `/${path}`}`;
   const isSessionExpired = searchParams.get('sessionExpired') === 'true';
   const isSessionRequired = searchParams.get('sessionRequired') === 'true';
   // SPEC-011: return target (e.g. the chatbot gate's `/?chat=1`); only
@@ -72,6 +78,10 @@ const Form = ({
 
       if (res.success) {
         await transferCart().catch(() => undefined);
+        flashToast.afterReload({
+          title: 'Welcome back',
+          description: 'You are now logged in.'
+        });
         if (onSuccess) {
           // Login modal: the caller decides what happens next (close +
           // resume the blocked action) instead of navigating away.
@@ -81,7 +91,7 @@ const Form = ({
         // Full navigation so the server layout re-renders with the fresh
         // session — the client router can otherwise reuse the cached
         // logged-out layout (SPEC-011 chatbot gate depends on it).
-        window.location.href = returnTo ?? '/user';
+        window.location.href = localize(returnTo ?? '/user');
       } else {
         toast.error({ title: res.message || 'An error occurred. Please try again.' });
       }
@@ -198,6 +208,7 @@ const Form = ({
             <Button
               className="mt-8 w-full uppercase"
               disabled={isSubmitting}
+              loading={isSubmitting}
               data-testid="login-submit-button"
             >
               Log in

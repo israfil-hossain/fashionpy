@@ -16,13 +16,15 @@ import {
   sendMessagingMessage,
 } from '@/lib/data/messages';
 import { toast } from '@/lib/helpers/toast';
+import { formatLocalizedDate, parseDate } from '@/lib/helpers/date';
 import { MessageIcon } from '@/icons';
 
 const THREAD_POLL_INTERVAL = 15_000;
 
 const formatRelativeTime = (dateStr: string | null): string => {
   if (!dateStr) return '';
-  const date = new Date(dateStr);
+  const date = parseDate(dateStr);
+  if (!date) return '';
   const diffMs = Date.now() - date.getTime();
   const diffMin = Math.floor(diffMs / 60000);
   if (diffMin < 1) return 'Just now';
@@ -35,12 +37,13 @@ const formatRelativeTime = (dateStr: string | null): string => {
 };
 
 const formatMessageTime = (dateStr: string): string => {
-  const date = new Date(dateStr);
+  const date = parseDate(dateStr);
+  if (!date) return '';
   const isToday = date.toDateString() === new Date().toDateString();
   if (isToday) {
     return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return formatLocalizedDate(date, { month: 'short', day: 'numeric' });
 };
 
 const conversationTitle = (conversation: MessagingConversation): string => {

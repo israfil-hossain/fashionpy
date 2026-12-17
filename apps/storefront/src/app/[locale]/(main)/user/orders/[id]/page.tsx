@@ -6,7 +6,7 @@ import { Button } from '@/components/atoms/Button/Button';
 import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedLink"
 import { ArrowLeftIcon } from "@/icons"
 import { notFound, redirect } from "next/navigation"
-import { format } from "date-fns"
+import { formatCalendarDate } from "@/lib/helpers/date"
 import { retrieveOrderGroup } from "@/lib/data/orders"
 import { OrderDetailsSection } from "@/components/sections/OrderDetailsSection/OrderDetailsSection"
 
@@ -58,7 +58,7 @@ async function UserPageContent({
             <p className="label-md text-secondary">
               Order date:{" "}
               <span className="text-primary">
-                {format(orderGroup.created_at || "", "yyyy-MM-dd")}
+                {formatCalendarDate(orderGroup.created_at, "yyyy-MM-dd")}
               </span>
             </p>
           </div>

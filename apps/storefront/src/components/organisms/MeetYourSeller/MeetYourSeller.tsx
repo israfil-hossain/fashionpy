@@ -4,7 +4,7 @@ import LocalizedClientLink from "@/components/molecules/LocalizedLink/LocalizedL
 import { SellerAvatar } from "@/components/cells/SellerAvatar/SellerAvatar"
 import { Chat } from "@/components/organisms/Chat/Chat"
 import { Card } from "@/components/atoms/Card/Card"
-import { format } from "date-fns"
+import { formatCalendarDate } from "@/lib/helpers/date"
 import { Badge } from "@/components/atoms/Badge/Badge"
 
 /**
@@ -22,9 +22,7 @@ export const MeetYourSeller = ({
 }) => {
   if (!seller) return null
 
-  const joined = seller.created_at
-    ? format(new Date(seller.created_at), "MMMM yyyy")
-    : null
+  const joined = formatCalendarDate(seller.created_at, "MMMM yyyy") || null
 
   return (
     <Card className="p-5" data-testid="meet-your-seller">

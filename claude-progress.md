@@ -2531,6 +2531,41 @@ second, runtime failure. Both are landed and prod is verified healthy.
   errors plus vitest resolution in all storefront spec files; none in the
   changed files. Not committed.
 
+## 2026-12-17 — Storefront auth/cart gating, toasts, date safety, PDP tabs
+
+- **Login/cart gating.** Guests are gated before any add-to-cart:
+  `StudioRailQuickView` no longer opens the drawer before the server confirms
+  the add (it previously showed the drawer and the login popup together).
+  Header cart click/toggle/hover is login-gated via a new `view-cart` pending
+  intent; after sign-in it resumes to `/cart`. `/cart` is now a protected
+  route as a server-side backstop.
+- **Auth toasts + flow.** Sonner's `Toaster` is mounted directly (the app's
+  toast helper emits Sonner events, not Medusa UI's instance). Added flash
+  toasts that survive reloads: "Welcome back" (login), "Account created"
+  (signup), "Logged out", plus immediate toasts for add-to-cart and
+  wishlist add/remove. Logout now posts to a small `/api/auth/logout` route
+  handler that clears auth/cart cookies and redirects, avoiding the
+  client server-action revalidation loop. Login/signup redirect to their
+  locale-prefixed target instead of bouncing through the proxy.
+- **Invalid time value.** Added safe date helpers (`lib/helpers/date.ts`) and
+  migrated every `date-fns`/`toLocaleDateString` display (PDP posted date,
+  reviews, notifications, orders, returns, messages, promos, blog) so missing
+  or malformed timestamps render empty instead of throwing `RangeError`.
+- **PDP tabs.** About tab uses the full width when a product has no
+  specification attributes instead of leaving an empty 280px column.
+- **Home runtime 500.** Studio Rail trim images no longer combine Next's
+  `fill` with inline `style.width`; category images whose static file is
+  absent fall back to the placeholder without requesting the missing file.
+- **Order toast.** `placeOrder` now returns the completed order-group id and
+  buyer kind instead of redirecting inside the server action; checkout and
+  payment buttons navigate after flashing "Order placed".
+- **Automation.** Added Vitest specs for the date and category-image helpers
+  (7/7) and a Playwright storefront suite (`apps/storefront/e2e`) covering
+  home with no fatal runtime errors, guest cart login gating, and
+  signup → logout → login toasts (3/3 against a production build).
+- **Verified.** `bun run lint` (oxlint) pass; `cd apps/storefront && bun run build`
+  pass; `bun run test:e2e` 3/3; `bunx vitest run` 7/7.
+
 ## Definition Of Done
 
 A change is done only when:

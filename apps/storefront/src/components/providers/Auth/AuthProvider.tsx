@@ -28,6 +28,7 @@ export type PendingIntent =
       buyNow?: boolean
     }
   | { kind: 'wishlist'; productId: string }
+  | { kind: 'view-cart' }
 
 export const PENDING_INTENT_KEY = 'fashionpy_pending_intent'
 export const RESUME_INTENT_EVENT = 'fashionpy:resume-intent'

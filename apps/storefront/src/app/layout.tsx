@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 
 import './globals.css';
 
-import { Toaster } from '@medusajs/ui';
+import { Toaster } from 'sonner';
 
 import { GoogleTagManager } from '@/components/atoms/GoogleTagManager/GoogleTagManager';
 import { CookieConsent } from '@/components/organisms/CookieConsent/CookieConsent';
 import { HtmlLangSetter } from '@/components/atoms/HtmlLangSetter/HtmlLangSetter';
+import { ToastFlash } from '@/components/atoms/ToastFlash/ToastFlash';
 import { retrieveCart } from '@/lib/data/cart';
 import { defaultOgImage } from '@/lib/helpers/og-image';
 
@@ -141,6 +142,7 @@ export default function RootLayout({
         <Providers cartPromise={cartPromise}>{children}</Providers>
         <CookieConsent />
         <Toaster position="top-right" />
+        <ToastFlash />
       </body>
     </html>
   );

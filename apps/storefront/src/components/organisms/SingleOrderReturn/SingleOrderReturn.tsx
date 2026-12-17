@@ -7,7 +7,7 @@ import { Divider } from '@/components/atoms/Divider/Divider';
 import { CollapseIcon } from "@/icons"
 import { cn } from "@/lib/utils"
 import { Heading } from "@medusajs/ui"
-import { format } from "date-fns"
+import { formatCalendarDate } from "@/lib/helpers/date"
 import { useEffect, useRef, useState } from "react"
 import { Chat } from "../Chat/Chat"
 import Image from "next/image"
@@ -76,7 +76,7 @@ export const SingleOrderReturn = ({
         <div className="flex flex-col gap-2 items-center">
           <p className="label-sm text-secondary" data-testid={testIdPrefix ? `${testIdPrefix}-requested-date` : undefined}>
             Return requested date:{" "}
-            {format(item.line_items[0].created_at, "MMM dd, yyyy")}
+            {formatCalendarDate(item.line_items[0].created_at, "MMM dd, yyyy")}
           </p>
         </div>
       </Card>

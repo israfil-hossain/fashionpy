@@ -62,12 +62,14 @@ const FaceImage = ({
         src={src}
         alt={alt}
         aria-hidden={ariaHidden ? 'true' : undefined}
-        fill
+        width={1000}
+        height={1000}
         draggable={false}
         sizes={RAIL_SIZES}
         quality={85}
         className="studio-rail__image"
         style={{
+          position: 'absolute',
           width: `${100 / box.w}%`,
           height: `${100 / box.h}%`,
           left: `${(-100 * box.x) / box.w}%`,

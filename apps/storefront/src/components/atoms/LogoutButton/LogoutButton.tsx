@@ -1,5 +1,6 @@
 "use client"
-import { signout } from "@/lib/data/customer"
+import { useLocale } from "@/components/providers/Locale/LocaleProvider"
+import { flashToast } from "@/lib/helpers/toast"
 import { cn } from "@/lib/utils"
 
 type LogoutButtonProps = {
@@ -13,20 +14,32 @@ export const LogoutButton: React.FC<LogoutButtonProps> = ({
   children,
   "data-testid": dataTestId,
 }) => {
-  const handleLogout = async () => {
-    await signout()
+  const locale = useLocale()
+
+  const handleSubmit = () => {
+    flashToast.afterReload({
+      title: "Logged out",
+      description: "You have been signed out of your account.",
+    })
   }
 
   return (
-    <button
-      onClick={handleLogout}
-      className={cn(
-        !unstyled && "label-md uppercase px-4 py-3 my-3 md:my-0",
-        className
-      )}
-      data-testid={dataTestId}
+    <form
+      action={`/api/auth/logout?locale=${encodeURIComponent(locale)}`}
+      method="post"
+      className="contents"
+      onSubmit={handleSubmit}
     >
-      {children || "Logout"}
-    </button>
+      <button
+        type="submit"
+        className={cn(
+          !unstyled && "label-md uppercase px-4 py-3 my-3 md:my-0",
+          className
+        )}
+        data-testid={dataTestId}
+      >
+        {children || "Logout"}
+      </button>
+    </form>
   )
 }

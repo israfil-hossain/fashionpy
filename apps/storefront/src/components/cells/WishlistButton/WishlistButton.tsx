@@ -10,6 +10,7 @@ import { useWishlistContext } from '@/components/providers'
 import { RESUME_INTENT_EVENT, useAuthContext, type PendingIntent } from '@/components/providers/Auth/AuthProvider'
 import { HeartFilledIcon, HeartIcon } from '@/icons'
 import { addWishlistItem, removeWishlistItem } from '@/lib/data/wishlist'
+import { toast } from '@/lib/helpers/toast'
 import { cn } from '@/lib/utils'
 import { Wishlist } from '@/types/wishlist'
 
@@ -80,11 +81,21 @@ export const WishlistButton = ({
       if (!result.ok) {
         setLocalWishlisted(isWishlisted)
         context?.setWishlisted(productId, isWishlisted)
+        toast.error({
+          title: isWishlisted ? 'Could not remove item' : 'Could not add item',
+          description: 'Please try again in a moment.'
+        })
         return
       }
 
       setLocalWishlisted(!isWishlisted)
       context?.setWishlisted(productId, !isWishlisted)
+      toast.success({
+        title: isWishlisted ? 'Removed from wishlist' : 'Added to wishlist',
+        description: isWishlisted
+          ? 'The item was removed from your saved products.'
+          : 'Find it any time under My Wishlist.'
+      })
       router.refresh()
     } catch (error) {
       console.error(error)

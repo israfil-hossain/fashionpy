@@ -1,14 +1,13 @@
-import { formatDistanceToNow } from 'date-fns';
+import { formatRelativeDate } from '@/lib/helpers/date';
 
 export const ProductPostedDate = async ({
   posted,
 }: {
   posted: string | null;
 }) => {
-  const postedDate = formatDistanceToNow(
-    new Date(posted || ''),
-    { addSuffix: true }
-  );
+  const postedDate = formatRelativeDate(posted, { addSuffix: true });
+
+  if (!postedDate) return null;
 
   return (
     <p className='label-md text-secondary'>

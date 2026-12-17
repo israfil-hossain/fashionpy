@@ -11,6 +11,7 @@ import {
   getStorefrontLocales,
 } from "@/lib/helpers/hreflang"
 import { defaultOgImage } from "@/lib/helpers/og-image"
+import { formatLocalizedDate } from "@/lib/helpers/date"
 
 export async function generateMetadata({
   params,
@@ -73,11 +74,11 @@ export default async function BlogDetailPage({
   }
 
   const published = post.published_at
-    ? new Date(post.published_at).toLocaleDateString("en-US", {
+    ? formatLocalizedDate(post.published_at, {
         year: "numeric",
         month: "long",
         day: "numeric",
-      })
+      }) || null
     : null
 
   return (

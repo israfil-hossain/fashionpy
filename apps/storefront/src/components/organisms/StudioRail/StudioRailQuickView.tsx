@@ -189,60 +189,69 @@ export const StudioRailQuickView = ({
   const backImage = item.backImage;
   const activeImage = view === 'back' && backImage ? backImage : frontImage;
 
-  const handleAddToCart = (event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleAddToCart = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!canAdd || !winner || !selectedVariant) return;
 
     const amount = winnerAmount ?? 0;
     const subtotal = winner.calculated_price?.calculated_amount_without_tax ?? amount;
 
-    // Capture the image rect before closing (the panel unmounts), fly it to
-    // the header bag, and let the cart mutation run in the background — the
-    // optimistic item is already in the drawer by the time it lands.
+    // Capture the image rect before closing (the panel unmounts) and only
+    // close/fly once the server confirms the add. A guest is gated to the
+    // login popup here, so the drawer must not open until they resume.
     const source = captureFlySource({
       imageUrl: activeImage,
       fromElement: event.currentTarget
     });
-    onClose();
-    flyToCartThen(source, openDrawer);
 
-    trackEvent('add_to_cart', {
-      currency: winner.calculated_price?.currency_code || 'bdt',
-      value: amount,
-      items: [
-        buildAnalyticsItem({
-          id: item.id,
-          name: item.title,
-          price: amount,
-          quantity: 1,
-          variant: selectedVariant.title || undefined
-        })
-      ]
-    });
-
-    void addToCart({
-      offerId: winner.id,
-      quantity: 1,
-      countryCode: locale,
-      optimisticItem: {
-        currencyCode: winner.calculated_price?.currency_code || 'bdt',
-        item: {
-          thumbnail: item.thumbnail || '',
-          product_title: item.title,
-          quantity: 1,
-          subtotal,
-          total: amount,
-          tax_total: amount - subtotal,
-          variant_id: selectedVariant.id,
-          product_id: item.id,
-          metadata: { offer_id: winner.id }
+    try {
+      const added = await addToCart({
+        offerId: winner.id,
+        quantity: 1,
+        countryCode: locale,
+        optimisticItem: {
+          currencyCode: winner.calculated_price?.currency_code || 'bdt',
+          item: {
+            thumbnail: item.thumbnail || '',
+            product_title: item.title,
+            quantity: 1,
+            subtotal,
+            total: amount,
+            tax_total: amount - subtotal,
+            variant_id: selectedVariant.id,
+            product_id: item.id,
+            metadata: { offer_id: winner.id }
+          }
         }
-      }
-    }).catch(() => {
+      });
+
+      if (!added) return;
+
+      trackEvent('add_to_cart', {
+        currency: winner.calculated_price?.currency_code || 'bdt',
+        value: amount,
+        items: [
+          buildAnalyticsItem({
+            id: item.id,
+            name: item.title,
+            price: amount,
+            quantity: 1,
+            variant: selectedVariant.title || undefined
+          })
+        ]
+      });
+
+      onClose();
+      flyToCartThen(source, openDrawer);
+      toast.success({
+        title: 'Added to cart',
+        description: 'Your item is in the cart. Review it and check out when ready.'
+      });
+    } catch {
       toast.error({
         title: 'Error adding to cart',
         description: 'This offer does not have the required inventory'
       });
-    });
+    }
   };
 
   return (

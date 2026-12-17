@@ -3,9 +3,29 @@ import type { CategoryMediaImage, CategoryWithMedia } from '@/lib/helpers/catego
 export const CATEGORY_STATIC_IMAGE_PREFIX = '/images/categories/';
 export const CATEGORY_IMAGE_FALLBACK = '/images/placeholder.svg';
 
+const STATIC_CATEGORY_HANDLES = new Set([
+  'accessories',
+  'boots',
+  'sandals',
+  'shirt',
+  'sneakers',
+  'sport'
+]);
+
 /** Static file shipped with the storefront, used when a category has no media. */
 export const getStaticCategoryImage = (handle: string): string =>
-  `${CATEGORY_STATIC_IMAGE_PREFIX}${handle}.png`;
+  STATIC_CATEGORY_HANDLES.has(handle)
+    ? `${CATEGORY_STATIC_IMAGE_PREFIX}${handle}.png`
+    : CATEGORY_IMAGE_FALLBACK;
+
+/** True for a real static category file (anything not under the prefix is remote). */
+export const isKnownStaticCategoryImage = (src: string): boolean => {
+  if (!src.startsWith(CATEGORY_STATIC_IMAGE_PREFIX)) return true;
+  const handle = src
+    .slice(CATEGORY_STATIC_IMAGE_PREFIX.length)
+    .replace(/\.[^.]+$/, '');
+  return STATIC_CATEGORY_HANDLES.has(handle);
+};
 
 const byRank = (a: CategoryMediaImage, b: CategoryMediaImage) =>
   (a.rank ?? 0) - (b.rank ?? 0);

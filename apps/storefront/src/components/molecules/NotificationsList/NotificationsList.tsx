@@ -6,7 +6,7 @@ import {
   markNotificationRead,
   StoreNotification,
 } from "@/lib/data/notifications"
-import { formatDistanceToNow } from "date-fns"
+import { formatRelativeDate } from "@/lib/helpers/date"
 import { useParams, useRouter } from "next/navigation"
 import { useState } from "react"
 
@@ -108,7 +108,7 @@ export const NotificationsList = ({ notifications }: NotificationsListProps) => 
                       {notification.title}
                     </span>
                     <span className="text-secondary shrink-0 text-xs">
-                      {formatDistanceToNow(new Date(notification.created_at), {
+                      {formatRelativeDate(notification.created_at, {
                         addSuffix: true,
                       })}
                     </span>

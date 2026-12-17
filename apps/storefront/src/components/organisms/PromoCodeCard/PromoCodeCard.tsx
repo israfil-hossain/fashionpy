@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "@/lib/helpers/toast";
 import { CopyIcon, DoneIcon } from "@/icons";
 import type { HomePromotion } from "@/lib/data/promotions";
+import { formatLocalizedDate } from "@/lib/helpers/date";
 
 const formatDiscount = (promotion: HomePromotion): string | null => {
   const method = promotion.application_method;
@@ -23,23 +24,15 @@ const formatDiscount = (promotion: HomePromotion): string | null => {
   return null;
 };
 
-const formatDate = (value: string): string => {
-  try {
-    return new Date(value).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return "";
-  }
-};
-
 export const PromoCodeCard = ({ promotion }: { promotion: HomePromotion }) => {
   const [copied, setCopied] = useState(false);
 
   const discount = formatDiscount(promotion);
   const endsAt = promotion.campaign?.ends_at
-    ? formatDate(promotion.campaign.ends_at)
+    ? formatLocalizedDate(promotion.campaign.ends_at, {
+        month: "short",
+        day: "numeric",
+      })
     : null;
 
   const handleCopy = async () => {

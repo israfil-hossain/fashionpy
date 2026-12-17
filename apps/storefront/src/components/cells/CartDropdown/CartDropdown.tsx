@@ -9,8 +9,13 @@ import { convertToLocale } from "@/lib/helpers/money"
 import { filterValidCartItems } from "@/lib/helpers/filter-valid-cart-items"
 import { HttpTypes } from "@medusajs/types"
 import { useEffect, useRef, useState } from "react"
-import { usePathname } from "next/navigation"
-import { useCartContext } from "@/components/providers"
+import { usePathname, useRouter } from "next/navigation"
+import { useAuthContext, useCartContext } from "@/components/providers"
+import { useLocale } from "@/components/providers/Locale/LocaleProvider"
+import {
+  RESUME_INTENT_EVENT,
+  type PendingIntent,
+} from "@/components/providers/Auth/AuthProvider"
 import { useDismissOnOutside } from "@/hooks/useDismissOnOutside"
 
 const getItemCount = (cart: HttpTypes.StoreCart | null) => {
@@ -25,6 +30,9 @@ export const CartDropdown = ({
   label?: string
 }) => {
   const { cart } = useCartContext()
+  const auth = useAuthContext()
+  const router = useRouter()
+  const locale = useLocale()
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -33,6 +41,31 @@ export const CartDropdown = ({
   const previousItemCount = usePrevious(getItemCount(cart))
   const cartItemsCount = (cart && getItemCount(cart)) || 0
   const pathname = usePathname()
+  const isLoggedIn = Boolean(auth?.isLoggedIn)
+
+  const requireLogin = () => auth?.requireLogin({ kind: "view-cart" })
+
+  const openCart = async () => {
+    if (!auth) {
+      router.push(`/${locale}/cart`)
+      return
+    }
+    if (await auth.ensureLoggedIn()) {
+      router.push(`/${locale}/cart`)
+      return
+    }
+    requireLogin()
+  }
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const intent = (event as CustomEvent<PendingIntent>).detail
+      if (intent?.kind !== "view-cart") return
+      router.push(`/${locale}/cart`)
+    }
+    window.addEventListener(RESUME_INTENT_EVENT, handler)
+    return () => window.removeEventListener(RESUME_INTENT_EVENT, handler)
+  }, [locale, router])
 
   const validItems = filterValidCartItems(cart?.items)
 
@@ -58,13 +91,14 @@ export const CartDropdown = ({
 
   useEffect(() => {
     if (
+      isLoggedIn &&
       previousItemCount !== undefined &&
       cartItemsCount > previousItemCount &&
       pathname.split("/")[2] !== "cart"
     ) {
       setOpen(true)
     }
-  }, [cartItemsCount, previousItemCount])
+  }, [cartItemsCount, isLoggedIn, pathname, previousItemCount])
 
   return (
     <div
@@ -72,6 +106,7 @@ export const CartDropdown = ({
       className="relative"
       onPointerOver={(event) => {
         if (
+          isLoggedIn &&
           event.pointerType === "mouse" &&
           !(event.target as HTMLElement).closest("[data-dropdown-toggle]")
         ) {
@@ -84,7 +119,10 @@ export const CartDropdown = ({
         }
       }}
       onFocus={(event) => {
-        if (!(event.target as HTMLElement).closest("[data-dropdown-toggle]")) {
+        if (
+          isLoggedIn &&
+          !(event.target as HTMLElement).closest("[data-dropdown-toggle]")
+        ) {
           setOpen(true)
         }
       }}
@@ -99,6 +137,11 @@ export const CartDropdown = ({
           href="/cart"
           className="flex flex-col items-center gap-1"
           aria-label="Go to cart"
+          data-testid="header-cart-link"
+          onClick={(event) => {
+            event.preventDefault()
+            void openCart()
+          }}
         >
           <span className="relative">
             <CartIcon size={20} color={iconColor} />
@@ -121,8 +164,13 @@ export const CartDropdown = ({
           aria-expanded={open}
           data-dropdown-toggle=""
           data-testid="cart-dropdown-toggle"
-          onClick={(event) => {
+          onClick={async (event) => {
             event.preventDefault()
+            const loggedIn = auth ? await auth.ensureLoggedIn() : true
+            if (!loggedIn) {
+              requireLogin()
+              return
+            }
             setOpen((value) => !value)
           }}
         >
@@ -133,7 +181,7 @@ export const CartDropdown = ({
           />
         </button>
       </div>
-      <Dropdown show={open}>
+      <Dropdown show={open && isLoggedIn}>
         <div className="lg:w-[460px] shadow-lg">
           <h3 className="uppercase heading-md border-b p-4">Shopping cart</h3>
           <div className="p-4">

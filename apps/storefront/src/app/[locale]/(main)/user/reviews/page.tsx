@@ -5,6 +5,7 @@ import { LoginForm } from "@/components/molecules/LoginForm/LoginForm"
 import { UserSidebar } from "@/components/molecules/UserSidebar/UserSidebar"
 import { retrieveCustomer } from "@/lib/data/customer"
 import { listMyReviews, MyReview } from "@/lib/data/reviews"
+import { formatLocalizedDate } from "@/lib/helpers/date"
 
 export default function ReviewsPage() {
   return (
@@ -64,7 +65,7 @@ async function ReviewsPageContent() {
                     <span className="label-sm text-secondary">
                       {review.display_id
                         ? `Review #${review.display_id}`
-                        : new Date(review.created_at).toLocaleDateString()}
+                        : formatLocalizedDate(review.created_at)}
                     </span>
                   </div>
                   {review.customer_note && (
@@ -78,7 +79,7 @@ async function ReviewsPageContent() {
                     </p>
                   )}
                   <span className="label-sm text-secondary">
-                    {new Date(review.created_at).toLocaleDateString()}
+                    {formatLocalizedDate(review.created_at)}
                   </span>
                 </Card>
               ))}

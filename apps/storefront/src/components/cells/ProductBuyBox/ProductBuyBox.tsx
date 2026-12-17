@@ -327,6 +327,12 @@ export const ProductBuyBox = ({
       // reset only on success so a failure keeps the buyer's choice.
       // flyToCartThen runs the callback even when no source was captured.
       setQuantity(1)
+      toast.success({
+        title: "Added to cart",
+        description: showCartDrawer
+          ? "Your item is in the cart. Review it and check out when ready."
+          : "Continue to checkout to place your order.",
+      })
       if (showCartDrawer) {
         flyToCartThen(flySource, openDrawer)
       }

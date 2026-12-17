@@ -157,6 +157,10 @@ export const ProductDetailsHeader = ({
       })
       if (added) {
         flyToCartThen(source, openDrawer)
+        toast.success({
+          title: "Added to cart",
+          description: "Your item is in the cart. Review it and check out when ready.",
+        })
       }
     } catch (error) {
       toast.error({

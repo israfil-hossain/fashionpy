@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { formatCalendarDate } from '@/lib/helpers/date';
 
 import { Button } from '@/components/atoms/Button/Button';
 import LocalizedClientLink from '@/components/molecules/LocalizedLink/LocalizedLink';
@@ -40,7 +40,7 @@ export const ParcelAccordion = ({
         >
           Order date:{' '}
           <span className="text-primary lg:block xl:inline-block">
-            {format(createdAt || '', 'yyyy-MM-dd')}
+            {formatCalendarDate(createdAt, 'yyyy-MM-dd')}
           </span>
         </h2>
         <h2

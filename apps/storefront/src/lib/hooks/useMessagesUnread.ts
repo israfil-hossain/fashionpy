@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { getMessagingUnread } from '@/lib/data/messages';
+import { useAuthContext } from '@/components/providers';
 
 const UNREAD_POLL_INTERVAL = 60_000;
 
@@ -11,9 +12,16 @@ const UNREAD_POLL_INTERVAL = 60_000;
  * `useUnreads` badge source with the self-hosted messaging API.
  */
 export const useMessagesUnread = () => {
+  const auth = useAuthContext();
+  const enabled = Boolean(auth?.isLoggedIn);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
+    if (!enabled) {
+      setUnreadCount(0);
+      return;
+    }
+
     let mounted = true;
 
     const refresh = async () => {
@@ -30,7 +38,7 @@ export const useMessagesUnread = () => {
       mounted = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [enabled]);
 
   return unreadCount;
 };

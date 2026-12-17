@@ -1,6 +1,9 @@
 "use client"
 
+import { useRouter } from "next/navigation"
+
 import ErrorMessage from "@/components/molecules/ErrorMessage/ErrorMessage"
+import { useLocale } from "@/components/providers/Locale/LocaleProvider"
 import { isCod, isManual, isStripe } from "../../../lib/constants"
 import { placeOrder } from "@/lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
@@ -8,7 +11,7 @@ import { useElements, useStripe } from "@stripe/react-stripe-js"
 import React, { useEffect, useState } from "react"
 import { Button } from '@/components/atoms/Button/Button';
 import { orderErrorFormatter } from "@/lib/helpers/order-error-formatter"
-import { toast } from "@/lib/helpers/toast"
+import { flashToast } from "@/lib/helpers/toast"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -69,13 +72,27 @@ const StripePaymentButton = ({
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [disabled, setDisabled] = useState(true)
+  const router = useRouter()
+  const locale = useLocale()
 
   const onPaymentCompleted = async () => {
     try {
       const res = await placeOrder()
       if (!res.ok) {
         setErrorMessage(res.error?.message)
+        return
       }
+      flashToast.success({
+        title: "Order placed",
+        description: "We received your order and will keep you posted.",
+      })
+      router.push(
+        `/${locale}${
+          res.isLoggedIn
+            ? `/user/orders/${res.orderGroupId}`
+            : `/order/${res.orderGroupId}/confirmed`
+        }`
+      )
     } catch (error: any) {
       if (error?.message !== "NEXT_REDIRECT") {
         setErrorMessage(
@@ -183,13 +200,27 @@ const ManualTestPaymentButton = ({
 }) => {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const router = useRouter()
+  const locale = useLocale()
 
   const onPaymentCompleted = async () => {
     try {
       const res = await placeOrder()
       if (!res.ok) {
         setErrorMessage(res.error?.message)
+        return
       }
+      flashToast.success({
+        title: "Order placed",
+        description: "We received your order and will keep you posted.",
+      })
+      router.push(
+        `/${locale}${
+          res.isLoggedIn
+            ? `/user/orders/${res.orderGroupId}`
+            : `/order/${res.orderGroupId}/confirmed`
+        }`
+      )
     } catch (error: any) {
       if (error?.message !== "NEXT_REDIRECT") {
         setErrorMessage(

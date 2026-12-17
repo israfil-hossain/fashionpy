@@ -3,7 +3,7 @@
 import Image, { type ImageProps } from "next/image"
 import { useState } from "react"
 
-import { CATEGORY_IMAGE_FALLBACK } from "@/lib/helpers/category-image"
+import { CATEGORY_IMAGE_FALLBACK, isKnownStaticCategoryImage } from "@/lib/helpers/category-image"
 
 type CategoryImageProps = Omit<ImageProps, "src"> & {
   src: string
@@ -15,7 +15,10 @@ type CategoryImageProps = Omit<ImageProps, "src"> & {
  */
 export function CategoryImage({ src, ...props }: CategoryImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const resolvedSrc = failedSrc === src ? CATEGORY_IMAGE_FALLBACK : src
+  const resolvedSrc =
+    failedSrc === src || !isKnownStaticCategoryImage(src)
+      ? CATEGORY_IMAGE_FALLBACK
+      : src
 
   return (
     <Image

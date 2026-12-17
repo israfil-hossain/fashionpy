@@ -21,14 +21,24 @@ export const ProductTabContent = ({
   seller?: SellerDTO
   leadtimeDays?: number | null
 }) => {
+  const attributes = (product?.attribute_values || []).filter(
+    attribute => !!attribute && attribute.id && attribute.value
+  )
+
   const about = (
-    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+    <div
+      className={
+        attributes.length
+          ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"
+          : "grid gap-6"
+      }
+    >
       <ProductPageDetails details={product?.description || ""} />
-      <div>
-        <ProductAdditionalAttributes
-          attributes={product?.attribute_values || []}
-        />
-      </div>
+      {attributes.length > 0 && (
+        <div>
+          <ProductAdditionalAttributes attributes={attributes} />
+        </div>
+      )}
     </div>
   )
 

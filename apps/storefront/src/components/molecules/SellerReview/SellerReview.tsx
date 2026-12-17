@@ -2,7 +2,7 @@ import { StarRating } from '@/components/atoms/StarRating/StarRating';
 import { SingleProductReview } from "@/types/product"
 import { Divider } from "@medusajs/ui"
 import clsx from "clsx"
-import { formatDistanceToNow } from "date-fns"
+import { formatRelativeDate } from "@/lib/helpers/date"
 
 export const SellerReview = ({ review }: { review: SingleProductReview }) => {
   return (
@@ -18,7 +18,7 @@ export const SellerReview = ({ review }: { review: SingleProductReview }) => {
             className="h-[10px] border-disabled"
           />
           <p className="label-md text-secondary">
-            {formatDistanceToNow(new Date(review.created_at), {
+            {formatRelativeDate(review.created_at, {
               addSuffix: true,
             })}
           </p>
@@ -42,7 +42,7 @@ export const SellerReview = ({ review }: { review: SingleProductReview }) => {
                 />
 
                 <p className="label-md text-secondary">
-                  {formatDistanceToNow(new Date(review.updated_at), {
+                  {formatRelativeDate(review.updated_at, {
                     addSuffix: true,
                   })}
                 </p>

@@ -6,6 +6,7 @@ import { useElements, useStripe } from '@stripe/react-stripe-js'
 import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/atoms/Button/Button'
+import { useLocale } from '@/components/providers/Locale/LocaleProvider'
 import {
   BangladeshLocationSelects,
   type BangladeshLocationValues,
@@ -31,6 +32,7 @@ import {
 } from '@/lib/helpers/checkout-address'
 import { convertToLocale } from '@/lib/helpers/money'
 import { isStripe, paymentInfoMap } from '@/lib/constants'
+import { flashToast } from '@/lib/helpers/toast'
 import { cn } from '@/lib/utils'
 
 type PaymentMethod = { id: string }
@@ -86,6 +88,7 @@ export const OnePageCheckout = ({
   availablePoints = 0,
 }: Props) => {
   const router = useRouter()
+  const locale = useLocale()
   const address = cart?.shipping_address
   const initialLocation: BangladeshLocationValues = {
     division: address?.province ?? '',
@@ -165,6 +168,25 @@ export const OnePageCheckout = ({
     return null
   }
 
+  const finishOrder = async () => {
+    const result = await placeOrder()
+    if (!result.ok) {
+      setError(result.error?.message ?? 'Could not place your order. Please try again.')
+      return
+    }
+    flashToast.success({
+      title: 'Order placed',
+      description: 'We received your order and will keep you posted.',
+    })
+    router.push(
+      `/${locale}${
+        result.isLoggedIn
+          ? `/user/orders/${result.orderGroupId}`
+          : `/order/${result.orderGroupId}/confirmed`
+      }`
+    )
+  }
+
   const handlePlaceOrder = async () => {
     const validationError = validate()
     if (validationError) {
@@ -229,7 +251,7 @@ export const OnePageCheckout = ({
         }
       }
 
-      await placeOrder()
+      await finishOrder()
     } catch (err: any) {
       if (err?.message !== 'NEXT_REDIRECT') {
         setError(err?.message ?? 'Could not place your order. Please try again.')
@@ -511,6 +533,8 @@ const StripePlaceOrderButton = ({
 }) => {
   const stripe = useStripe()
   const elements = useElements()
+  const router = useRouter()
+  const locale = useLocale()
   const [placing, setPlacing] = useState(false)
 
   const handlePayment = async () => {
@@ -545,7 +569,23 @@ const StripePlaceOrderButton = ({
       )
       if (error) throw error
       if (paymentIntent) {
-        await placeOrder()
+        const result = await placeOrder()
+        if (!result.ok) {
+          throw new Error(
+            result.error?.message ?? 'Could not place your order. Please try again.'
+          )
+        }
+        flashToast.success({
+          title: 'Order placed',
+          description: 'We received your order and will keep you posted.',
+        })
+        router.push(
+          `/${locale}${
+            result.isLoggedIn
+              ? `/user/orders/${result.orderGroupId}`
+              : `/order/${result.orderGroupId}/confirmed`
+          }`
+        )
       }
     } catch (err: any) {
       if (err?.message !== 'NEXT_REDIRECT') {

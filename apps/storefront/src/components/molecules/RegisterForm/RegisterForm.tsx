@@ -11,13 +11,13 @@ import { LabeledInput } from '@/components/cells/LabeledInput/LabeledInput';
 import { registerFormSchema, RegisterFormData } from "./schema"
 import { loginWithGoogle, signup } from "@/lib/data/customer"
 import { useState } from "react"
-import { useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { Container } from "@medusajs/ui"
 import Link from "next/link"
 import { PasswordValidator } from "@/components/cells/PasswordValidator/PasswordValidator"
 import { safeRedirectPath } from "@/lib/helpers/safe-redirect"
 import { reloadForStaleServerAction } from "@/lib/helpers/stale-server-action"
-import { toast } from "@/lib/helpers/toast"
+import { toast, flashToast } from "@/lib/helpers/toast"
 import { GoogleIcon } from "@/icons"
 
 export const RegisterForm = () => {
@@ -49,6 +49,13 @@ const Form = () => {
   })
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false)
   const searchParams = useSearchParams()
+  const pathname = usePathname()
+  const locale =
+    pathname.split("/")[1] || process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
+  const localize = (path: string) =>
+    path.startsWith(`/${locale}/`) || path === `/${locale}`
+      ? path
+      : `/${locale}${path.startsWith("/") ? path : `/${path}`}`
   // SPEC-025: a mid-checkout signup must land back at checkout, not /user.
   const returnTo = safeRedirectPath(searchParams.get("redirect"))
 
@@ -89,10 +96,13 @@ const Form = () => {
       return
     }
 
-    toast.success({ title: 'Your account has been created.' })
+    flashToast.afterReload({
+      title: 'Account created',
+      description: 'Welcome to FashionPy. You are now logged in.',
+    })
     // Full navigation (like email login) so the layout re-renders with the
     // fresh session and the transferred cart instead of a cached guest seed.
-    window.location.href = returnTo ?? '/user'
+    window.location.href = localize(returnTo ?? '/user')
   }
 
   const submitGoogle = async () => {

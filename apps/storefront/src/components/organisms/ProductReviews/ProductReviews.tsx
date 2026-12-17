@@ -1,4 +1,4 @@
-import { formatDistanceToNow } from "date-fns"
+import { formatRelativeDate } from "@/lib/helpers/date"
 import { StarRating } from "@/components/atoms/StarRating/StarRating"
 import { Card } from "@/components/atoms/Card/Card"
 import { HttpTypes } from "@medusajs/types"
@@ -81,7 +81,7 @@ export const ProductReviews = ({
                     <StarRating rate={Number(review.rating)} starSize={14} />
                     <span className="label-md text-primary">{name}</span>
                     <span className="label-sm text-secondary">
-                      {formatDistanceToNow(new Date(review.created_at), {
+                      {formatRelativeDate(review.created_at, {
                         addSuffix: true,
                       })}
                     </span>
