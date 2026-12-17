@@ -307,9 +307,11 @@ export const StudioRailQuickView = ({
             {pad(index + 1)} / {pad(total)}
           </p>
           <h3 className="studio-qv__title">{item.title}</h3>
-          <p className="studio-qv__price" data-testid="studio-rail-quick-view-price">
-            {displayPrice}
-          </p>
+          {displayPrice && (
+            <p className="studio-qv__price" data-testid="studio-rail-quick-view-price">
+              {displayPrice}
+            </p>
+          )}
 
           {backImage && (
             <div className="studio-qv__tabs" role="tablist" aria-label="Product views">

@@ -244,6 +244,8 @@ button:disabled svg path {
   --slide-h: calc(var(--garment-h) + 66px);
   --trim-ar-default: 0.4;
   --rail-tilt: 0deg;
+  /* How far the hanging rail sags at its centre; slides drop to match. */
+  --rail-sag: 28px;
   position: relative;
   width: 100%;
   overflow: hidden;
@@ -302,20 +304,32 @@ button:disabled svg path {
 
 .studio-rail__bar {
   position: absolute;
-  top: calc(var(--rail-y) - 3px);
+  /* Path endpoints sit 12 units down the viewBox; align them with the
+     straight rail line the garment tops start from. Width must be explicit:
+     an auto-width replaced element keeps its intrinsic (viewBox) width and
+     ignores `right`, leaving the bar short of the stage edge. */
+  top: calc(var(--rail-y) - 12px);
   left: 0;
-  right: 0;
-  height: 6px;
+  width: 100%;
+  height: calc(var(--rail-sag) + 36px);
   z-index: 3;
-  border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    #fbfbf9 0%,
-    #c3c3bb 40%,
-    #77776f 56%,
-    #dcdcd5 100%
-  );
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.studio-rail__bar-main {
+  fill: none;
+  stroke: #8d949e;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.studio-rail__bar-hi {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.65;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .studio-rail__viewport {
@@ -341,9 +355,15 @@ button:disabled svg path {
 }
 
 .studio-rail__slide {
-  /* 4px accounts for the two 2px gaps around the garment. */
+  /* Reserve room for the wider of the hanging and front views, so turning
+     a garment to its front never resizes the slot (no shake, no shift) and
+     both faces keep their own aspect at the shared height. */
   flex: 0 0 calc(
-    var(--garment-h) * var(--trim-ar, var(--trim-ar-default)) + 4px
+    var(--garment-h) *
+      max(
+        var(--trim-ar, var(--trim-ar-default)),
+        var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
+      ) + 4px
   );
   min-width: 0;
   height: var(--slide-h);
@@ -359,6 +379,9 @@ button:disabled svg path {
 
 .studio-rail__tilt {
   transform: rotate(var(--rail-tilt));
+  /* Independent translate property so the curve drop (set per slide while
+     scrolling) does not fight the tilt transition above. */
+  translate: 0 var(--drop, 0px);
   transform-origin: 50% 0;
   transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.24, 1);
   will-change: transform;
@@ -382,7 +405,7 @@ button:disabled svg path {
   margin: 0;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.65s cubic-bezier(0.3, 1.25, 0.4, 1);
   will-change: transform;
 }
 
@@ -414,16 +437,25 @@ button:disabled svg path {
   justify-content: center;
   align-items: flex-start;
   overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
-/* Measured garment box: the slot already matches the garment's aspect, so
-   the frame fills it and the whole product renders at the same height as
-   every other product — uncropped, and with no spill into a neighbour. */
+/* Measured garment box: each face gets a frame at its own aspect and the
+   shared rail height, centred in the slot — uncropped, undistorted, and
+   with no spill into a neighbour. */
 .studio-rail__trim {
   position: relative;
-  width: 100%;
+  width: calc(var(--garment-h) * var(--trim-ar, var(--trim-ar-default)));
   height: 100%;
   overflow: hidden;
+}
+
+.studio-rail__face--front .studio-rail__trim {
+  width: calc(
+    var(--garment-h) *
+      var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
+  );
 }
 
 .studio-rail__trim .studio-rail__image {
@@ -491,13 +523,21 @@ button:disabled svg path {
   margin-top: 2px;
 }
 
-/* Hover/focus (desktop) and tap (mobile) show the price tag, but never
-   change the product's size. */
+/* Hover/focus (desktop) and tap (mobile) turn the garment to its front
+   view. Both faces are sized at their own aspect inside a slot that always
+   reserves the wider one, so the height and the slot width never change,
+   nothing is cropped, and the neighbour cannot be pushed under the cursor. */
 
 .studio-rail__slide:hover,
 .studio-rail__slide:focus-within {
   position: relative;
   z-index: 2;
+}
+
+.studio-rail__slide:hover .studio-rail__garment,
+.studio-rail__slide:focus-within .studio-rail__garment,
+.studio-rail__slide[data-expanded="true"] .studio-rail__garment {
+  transform: rotateY(180deg);
 }
 
 .studio-rail__arrow {
@@ -540,6 +580,7 @@ button:disabled svg path {
   .studio-rail {
     --rail-y: 18px;
     --track-pad: 18px;
+    --rail-sag: 18px;
     padding: 16px 0 12px;
   }
 
@@ -626,13 +667,19 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   .studio-rail__garment {
     transition: none;
   }
+
+  /* No turn under reduced motion: caption only. */
+  .studio-rail__slide:hover .studio-rail__garment,
+  .studio-rail__slide:focus-within .studio-rail__garment,
+  .studio-rail__slide[data-expanded="true"] .studio-rail__garment {
+    transform: none;
+  }
 }
 
-/* Studio rail — hover/focus shows the price tag; the product never changes
-   size, and the hanging view is the only photo rendered (a front view with
-   a different aspect would change the height, which is fixed by design). */
-.studio-rail__face--back {
-  transform: rotateY(0deg);
+/* Studio rail — front face, pre-rotated so the garment's 180° turn on
+   hover/focus/tap brings it upright and face-on. */
+.studio-rail__face--front {
+  transform: rotateY(180deg);
 }
 
 /* Studio rail — product quick view */
@@ -953,13 +1000,8 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
 
 @media (prefers-reduced-motion: reduce) {
   .studio-rail__garment,
-  .studio-rail__shadow,
-  .studio-rail__face--back {
+  .studio-rail__shadow {
     transition: none;
-  }
-
-  .studio-rail__face--back {
-    transform: none;
   }
 
   .studio-qv,

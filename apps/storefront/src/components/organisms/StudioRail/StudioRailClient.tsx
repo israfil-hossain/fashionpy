@@ -87,14 +87,17 @@ const RailItem = ({
 }) => {
   const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const box = item.thumbnailBox;
+  const frontBox = item.frontBox;
   const style = {
     '--sway-delay': `${(index % 5) * -1.7}s`,
     '--sway-duration': `${7 + (index % 3) * 1.2}s`,
     '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`,
-    ...(box ? { '--trim-ar': box.ar } : {})
+    ...(box ? { '--trim-ar': box.ar } : {}),
+    ...(frontBox ? { '--trim-ar-front': frontBox.ar } : {})
   } as React.CSSProperties;
 
   const thumbnail = decodeURIComponent(item.thumbnail as string);
+  const front = item.frontImage ? decodeURIComponent(item.frontImage) : null;
 
   return (
     <li
@@ -162,6 +165,14 @@ const RailItem = ({
                   priority={index < 6}
                 />
               </span>
+              {front && (
+                <span
+                  className="studio-rail__face studio-rail__face--front"
+                  aria-hidden="true"
+                >
+                  <FaceImage src={front} alt={item.title} box={item.frontBox} />
+                </span>
+              )}
             </div>
           </div>
           <div
@@ -212,13 +223,62 @@ export const StudioRailClient = ({
     dragFree: true,
     containScroll: false
   });
+  const barRef = useRef<SVGSVGElement | null>(null);
+  const barMainRef = useRef<SVGPathElement | null>(null);
+  const barHiRef = useRef<SVGPathElement | null>(null);
 
   const group = groups.find(candidate => candidate.key === active) ?? groups[0];
 
   useEffect(() => {
     if (!emblaApi) return;
 
+    const viewport = emblaApi.rootNode();
+    const stage = barRef.current?.parentElement;
+
+    // The hanging rail sags: each slide drops by the curve height at its
+    // own centre so garment tops stay on the bar while scrolling.
+    let lastSag = -1;
+    const syncCurve = () => {
+      if (!stage || !barRef.current || !barMainRef.current || !barHiRef.current) return;
+      const sag =
+        parseFloat(getComputedStyle(stage).getPropertyValue('--rail-sag')) || 28;
+      if (Math.abs(sag - lastSag) < 0.5) return;
+      lastSag = sag;
+      barRef.current.setAttribute('viewBox', `0 0 1000 ${sag + 36}`);
+      barMainRef.current.setAttribute('d', `M-10 12 Q500 ${12 + sag * 2} 1010 12`);
+      barHiRef.current.setAttribute('d', `M-10 9 Q500 ${9 + sag * 2} 1010 9`);
+    };
+
+    const applyDrops = () => {
+      syncCurve();
+      const sag = lastSag > 0 ? lastSag : 28;
+      const vp = viewport.getBoundingClientRect();
+      const width = vp.width || 1;
+      const slides = emblaApi.slideNodes();
+      const centers = slides.map(slide => {
+        const rect = slide.getBoundingClientRect();
+        return rect.left + rect.width / 2;
+      });
+      slides.forEach((slide, i) => {
+        const t = Math.min(1, Math.max(0, (centers[i] - vp.left) / width));
+        slide.style.setProperty('--drop', `${(sag * 4 * t * (1 - t)).toFixed(1)}px`);
+      });
+    };
+
+    let raf = 0;
+    const scheduleDrops = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        applyDrops();
+      });
+    };
+
     const onSelect = () => setSelectedIndex(emblaApi.selectedScrollSnap());
+    const onReInit = () => {
+      onSelect();
+      scheduleDrops();
+    };
 
     let lastProgress = emblaApi.scrollProgress();
     const onScroll = () => {
@@ -226,25 +286,39 @@ export const StudioRailClient = ({
       const delta = progress - lastProgress;
       lastProgress = progress;
       const tilt = Math.max(-4, Math.min(4, delta * 120));
-      emblaApi.rootNode().style.setProperty('--rail-tilt', `${tilt.toFixed(2)}deg`);
+      viewport.style.setProperty('--rail-tilt', `${tilt.toFixed(2)}deg`);
+      scheduleDrops();
     };
     const onSettle = () => {
-      emblaApi.rootNode().style.setProperty('--rail-tilt', '0deg');
+      viewport.style.setProperty('--rail-tilt', '0deg');
+      scheduleDrops();
     };
 
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.propertyName === 'flex-basis') scheduleDrops();
+    };
+    viewport.addEventListener('transitionend', onTransitionEnd);
+
+    const resizeObserver = new ResizeObserver(() => scheduleDrops());
+    resizeObserver.observe(viewport);
+
     onSelect();
+    scheduleDrops();
     emblaApi
       .on('select', onSelect)
-      .on('reInit', onSelect)
+      .on('reInit', onReInit)
       .on('scroll', onScroll)
       .on('settle', onSettle);
 
     return () => {
       emblaApi
         .off('select', onSelect)
-        .off('reInit', onSelect)
+        .off('reInit', onReInit)
         .off('scroll', onScroll)
         .off('settle', onSettle);
+      viewport.removeEventListener('transitionend', onTransitionEnd);
+      resizeObserver.disconnect();
+      if (raf) window.cancelAnimationFrame(raf);
     };
   }, [emblaApi]);
 
@@ -340,7 +414,27 @@ export const StudioRailClient = ({
         id={`studio-rail-panel-${group.key}`}
         aria-labelledby={`studio-rail-tab-${group.key}`}
       >
-        <div className="studio-rail__bar" aria-hidden="true" />
+        <svg
+          ref={barRef}
+          className="studio-rail__bar"
+          viewBox="0 0 1000 64"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            ref={barMainRef}
+            className="studio-rail__bar-main"
+            d="M-10 12 Q500 68 1010 12"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            ref={barHiRef}
+            className="studio-rail__bar-hi"
+            d="M-10 9 Q500 65 1010 9"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
         <div
           className="studio-rail__viewport"
           ref={emblaRef}

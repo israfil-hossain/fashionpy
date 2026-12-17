@@ -4,6 +4,80 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail front turn + curved rail (2026-12-18)
+
+Owner report: Borka & Abaya size perfect but hover never showed the front;
+Men/Women garments tiny. Reference HTML (`Fashionpy Studio Rail.html`)
+supplied the target behaviour. Root causes found: the 180° flip had been
+deliberately removed in `d989755e7` (single face rendered, hover only
+z-index/caption), and Men/Women lack measured trim boxes in prod because
+the backfill was never run there (contain fallback in a 104px slot).
+
+Implemented (code only, per owner scope — prod backfill deferred):
+two-face garment in `StudioRailClient` (back = thumbnail+box, front =
+`frontImage`+new `frontBox` plumbed through `types/studio-rail.ts` and
+`StudioRail.tsx`), `rotateY(180deg)` on hover/focus/`[data-expanded]`
+with reference easing `0.65s cubic-bezier(.3,1.25,.4,1)`; slot widens to
+the front aspect (`.55s` flex-basis, `--trim-ar-front`); click behaviour
+unchanged (quick view). Curved rail: straight bar div replaced by an SVG
+sagging bar (`--rail-sag` 28px desktop / 18px mobile, path owned by JS via
+the Embla scroll handler); each slide gets `--drop = sag·4t(1−t)` applied
+through the independent `translate` property on the tilt (no fight with
+the tilt transition), recomputed on scroll (rAF-throttled), settle,
+reInit, resize (ResizeObserver) and widen `transitionend`. Reduced motion
+disables turn+widen (caption only); curve stays (geometry).
+
+Evidence: storefront build passes; root lint 0; storefront tsc 129 errors
+(baseline 130), 0 in touched files. Playwright on built :3100 @1440:
+rest garment 252px with 2 faces; hover → `rotateY(180)` matrix, height
+unchanged 252px, width 187→229px, front photo upright (hoodie front,
+text correct, screenshots `/tmp/rail-rest.png` + `/tmp/rail-hover.png`);
+drops peak 27.8px at centre (= 28px sag), bar path `Q500 68` = 28px sag;
+click → quick view opens; 0 page errors. @390: tap1 expanded + 180° turn,
+tap2 opens quick view. Reduced-motion hover: no turn, no widen.
+Caveat: Men/Women *rest* size is unchanged until the deferred prod
+backfill populates `studio_rail_boxes` (front faces contain-fallback
+until then). Follow-up same day: the SVG bar computed to its intrinsic
+1000px viewBox width (auto-width replaced element ignores `right`);
+explicit `width: 100%` on `.studio-rail__bar` — measured bar = stage =
+1280px @1280 viewport and 390px @390, screenshot edge-to-edge. Owner then
+reported the bar still short on desktop (~1920px) from a long-running
+`bun run dev`. Reproduced fresh: prod build @1920/1440/390/360 all measure
+bar = stage full width with garment-top alignment error 0px on every
+visible slide, and a freshly started `next dev` @1920 also measures
+1920/1920 — the owner's dev process/tab was serving pre-fix CSS; remedy
+is restart the storefront dev server + hard refresh. Mobile ~2 items is
+the owner's accepted uniform-height choice (no mobile sizing change).
+Later same day: hover shake fixed — animating `flex-basis` on hover made
+the widened slot push its neighbour under a stationary cursor, which
+widened itself and pushed back (measured: hovered index ping-ponging,
+widths swinging ±60px indefinitely). Hover now turns in place only;
+slot widening to the front aspect happens on focus/tap. Verified:
+hover at a slide edge is byte-stable over 1.5s with the 180° turn intact;
+focus/tap resize to front aspect (pouch 353→214px, hoodie 187→229px).
+Stable counts measured @360/390/768/1024/1366/1440/1920 (demo set: 2/2/3/4/5/5/7
+visible incl. peek; slim ~104px garments ≈3/3/7/9/13/13/18); garment gap
+is 4px nominal (2px slot padding per side, no flex gap). Owner then asked
+where quick view / hover price are: both work — click opens the dialog
+(desktop; mobile double-tap), hover/focus shows the caption price under
+the garment — but only when the product has BD price/offer data. The
+first local demo slides (hoodie etc.) have none (37 rail-flagged locally,
+hoodie variants priceless, `/store/offers` 0), so locally they correctly
+show "Shop now" only + quick-view NOT AVAILABLE; priced demo products
+(e.g. Halcyon Sherpa Runner) show "BDT 14,400.00" in caption and quick
+view. Fixed one wart: quick view no longer renders an empty price line
+when priceless. Prod has BD offers so both show there.
+Follow-up before commit: rendering the front in the back-aspect slot
+cropped/stretched it whenever the two aspects differed (tokyo hoodie
+back .733 vs front .899). The slot now reserves the wider of the two
+aspects (`max(--trim-ar, --trim-ar-front)`), each face's frame is sized
+from its own aspect at the shared height, and the focus/tap widen rules
+were dropped — so hover/tap turns the garment with the slot and height
+completely unchanged, both faces undistorted, nothing cropped. Verified
+on built :3000 @1440/1024/390: slot 228.8 unchanged across the turn,
+height ~250, front frame aspect .900 = measured front aspect, 0 page
+errors.
+
 ## Session — Cart item delete success toast (2026-12-17)
 
 Deleting a product from the cart gave no feedback: `DeleteCartItemButton`
