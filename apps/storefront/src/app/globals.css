@@ -237,13 +237,12 @@ button:disabled svg path {
 .studio-rail {
   --rail-y: 24px;
   --track-pad: 24px;
-  --slide-basis: 8.3333%;
-  /* Slide height frozen at the previous 6-up rail height (16.6667vw garment
-     + 20px shadow + 44px caption). Garment height is a fixed token so it
-     never changes when a hovered/expanded slide widens — only its width
-     (and the room around it) grows, so nothing is ever cropped. */
-  --slide-h: calc(16.6667vw + 64px);
-  --garment-h: calc(16.6667vw - 8px);
+  /* Fixed product box: 110px wide / 250px tall at rest, growing to
+     230 × 320 on hover/focus/tap. The slide reserves the expanded height
+     (320 + 20 shadow + 44 caption) so the page never jumps. */
+  --slide-w: 110px;
+  --garment-h: 250px;
+  --slide-h: 384px;
   --rail-tilt: 0deg;
   position: relative;
   width: 100%;
@@ -342,11 +341,11 @@ button:disabled svg path {
 }
 
 .studio-rail__slide {
-  flex: 0 0 var(--slide-basis);
+  flex: 0 0 var(--slide-w);
   min-width: 0;
   height: var(--slide-h);
   padding: 0 2px;
-  transition: flex-basis 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: flex-basis 400ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio-rail__link {
@@ -381,7 +380,9 @@ button:disabled svg path {
   margin: 0;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
-  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    height 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -493,25 +494,33 @@ button:disabled svg path {
   margin-top: 2px;
 }
 
-/* Hover/focus widens the slide slightly (1.5×): neighbours part animatedly
-   on both sides like garments on a real rail, the garment flips to its
-   front view uncropped in the extra width, and its height never changes.
-   The active slide paints above neighbours via z-index. */
+/* Hover/focus (desktop) and tap (mobile) grow the product box from
+   110 × 250 to 230 × 320 in 400ms; neighbours part like garments on a real
+   rail and the active slide paints above them. */
+
 @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .studio-rail__slide:hover {
-    flex-basis: 12.5%;
+    --slide-w: 230px;
+    --garment-h: 320px;
   }
 }
 
 @media (min-width: 768px) {
   .studio-rail__slide:focus-within {
-    flex-basis: 12.5%;
+    --slide-w: 230px;
+    --garment-h: 320px;
   }
 }
 
-.studio-rail__slide:hover,
-.studio-rail__slide:focus-within,
 .studio-rail__slide[data-expanded="true"] {
+  --slide-w: 230px;
+  --garment-h: 320px;
+  position: relative;
+  z-index: 2;
+}
+
+.studio-rail__slide:hover,
+.studio-rail__slide:focus-within {
   position: relative;
   z-index: 2;
 }
@@ -554,9 +563,6 @@ button:disabled svg path {
 
 @media (max-width: 767px) {
   .studio-rail {
-    --slide-basis: 25%;
-    --slide-h: calc(60vw + 52px);
-    --garment-h: calc(60vw - 8px);
     --rail-y: 18px;
     --track-pad: 18px;
     padding: 16px 0 12px;
@@ -571,12 +577,6 @@ button:disabled svg path {
 
   .studio-rail__slide {
     padding: 0 2px;
-  }
-
-  /* Tap-to-expand (no hover on touch): the tapped garment widens 1.5× and
-     flips to its front view; neighbours part like on desktop hover. */
-  .studio-rail__slide[data-expanded="true"] {
-    flex-basis: 37.5%;
   }
 
   .studio-rail__caption {
@@ -647,14 +647,9 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   }
 
   .studio-rail__tilt,
-  .studio-rail__slide {
+  .studio-rail__slide,
+  .studio-rail__garment {
     transition: none;
-  }
-
-  .studio-rail__slide:hover,
-  .studio-rail__slide:focus-within,
-  .studio-rail__slide[data-expanded="true"] {
-    flex-basis: var(--slide-basis);
   }
 }
 

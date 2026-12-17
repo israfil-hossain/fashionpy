@@ -4,6 +4,25 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail fixed pixel box (2026-12-16)
+
+Owner spec: product width 110 → 230 on hover, height 250 → 320, container
+= product width, 400ms transition, contain. Implemented in `globals.css`:
+`.studio-rail` now owns `--slide-w: 110px`, `--garment-h: 250px` and a
+fixed `--slide-h: 384px` (320 garment + 20 shadow + 44 caption) so growing
+a product never shifts the page; hover/focus/`[data-expanded]` set
+`--slide-w: 230px` + `--garment-h: 320px`; slide transitions flex-basis
+400ms, garment transitions height 400ms (reduced-motion off). Products
+render the measured trim frame with `contain` (fallbacks contained), so the
+box sizes are exact and nothing overflows. Counts at rest: 1920→17,
+1600→14, 1440→13, 1366→12, 1280→11, 1024→9, mobile 430/414/390/360→3
+(with the next peeking); expanded = one 230px product + the rest. Verified
+on built :3100: rest slide 110 / garment ~250 (bbox 251 from sway),
+expanded 230×320 at every width (desktop hover + mobile tap), rail section
+height unchanged on expand (542/544), 400ms transition, no horizontal
+overflow; screenshots `/tmp/rail-spec/final-*.png`. Lint + storefront build
+pass; tsc only the 4 pre-existing generated-file errors.
+
 ## Session — Studio rail smart-trim garments (2026-12-16)
 
 Supersedes the fit-to-column (contain) look, which made products small. The
