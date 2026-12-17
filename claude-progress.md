@@ -4,6 +4,44 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Cart item delete success toast (2026-12-17)
+
+Deleting a product from the cart gave no feedback: `DeleteCartItemButton`
+only toasted on error, unlike the wishlist/promo removals. It now fires
+`toast.success({ title: "Removed from cart", description: productTitle })`
+after a successful `removeCartItem`, with the product title passed from
+both call sites (`CartItemsProducts`, `CartDrawer`). Evidence: storefront
+build passes and the built chunk contains the success call
+(`s.c.success({title:"Removed from cart",description:o})` after
+`await l(e)`); Playwright confirmed the layout `Toaster` mounts
+(`data-sonner-toaster` present). Live delete not exercised locally: the
+local DB has no BD offers (`/store/offers` count 0) and `/bd/cart` is
+login-gated, so no real line item can be seeded here — prod re-test needs
+a deploy. Storefront tsc unchanged at the 130-error baseline (0 in touched
+files); ESLint still broken in this env (pre-existing jiti).
+
+## Session — Studio rail: fixed size on hover + fallback trimming (2026-12-16)
+
+Owner clarification: products must keep the same height at rest and on
+hover; no growth. Removed the hover/focus/tap `--slide-w:230px` /
+`--garment-h:320px` rules and the now-pointless flex-basis/height
+transitions — the product box is always 110×250; hover/tap only flips to
+the front view and shows the price. Also fixed why Men/Women were still
+small in production while Borka looked right: the box measurement only
+covered dedicated rail metadata, but Men/Women rail images come from the
+gallery fallback. `railImageUrlsForProduct` now includes the dedicated
+rail images, the product thumbnail and up to four gallery images, and the
+storefront attaches a box for whatever URL the rail actually renders
+(`boxes[thumbnail]`, `boxes[frontImage]`). Backfill/subscriber still skip
+products without `show_in_studio_rail`. Local verification: backfill
+measured 53 images across 37 products; built :3100 @1440/1024/390 shows
+18 trim frames across 13 slides, width 110 → 110 and height ~250 → ~250 on
+hover/tap (bbox delta is the sway rotation), no trim leaves its slide, no
+page overflow. Helper tests 11/11 (added railImageUrlsForProduct cases);
+API tsc 0 errors. Remaining storefront tsc errors are a concurrent
+session's cart/auth refactor, not rail files. Production still needs the
+backfill re-run after this deploy so Men/Women get gallery-image boxes.
+
 ## Session — Studio rail fixed pixel box (2026-12-16)
 
 Owner spec: product width 110 → 230 on hover, height 250 → 320, container

@@ -5,7 +5,7 @@ import {
 } from "@medusajs/framework/utils";
 import {
   collectStudioRailBoxes,
-  railImageUrls,
+  railImageUrlsForProduct,
 } from "../lib/studio-rail-box";
 
 const PAGE_SIZE = 200;
@@ -29,7 +29,7 @@ export default async function backfillStudioRailBoxes({ container }: ExecArgs) {
   for (;;) {
     const { data } = await query.graph({
       entity: "product",
-      fields: ["id", "metadata"],
+      fields: ["id", "metadata", "thumbnail", "images.url"],
       pagination: { skip: cursor, take: PAGE_SIZE },
     });
 
@@ -39,7 +39,12 @@ export default async function backfillStudioRailBoxes({ container }: ExecArgs) {
     for (const product of products) {
       scanned += 1;
       const metadata = (product.metadata ?? {}) as Record<string, unknown>;
-      const urls = railImageUrls(metadata);
+      const enabled =
+        metadata.show_in_studio_rail === true ||
+        metadata.show_in_studio_rail === "true";
+      if (!enabled) continue;
+
+      const urls = railImageUrlsForProduct(product);
       if (!urls.length) continue;
 
       const result = await collectStudioRailBoxes(metadata, urls);

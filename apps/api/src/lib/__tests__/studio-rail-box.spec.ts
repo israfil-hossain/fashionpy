@@ -140,3 +140,35 @@ describe("collectStudioRailBoxes", () => {
     expect(result.boxes).toEqual({});
   });
 });
+
+describe("railImageUrlsForProduct", () => {
+  it("covers dedicated rail images, the thumbnail and up to four gallery images", async () => {
+    const { railImageUrlsForProduct } = await import("../studio-rail-box");
+    const urls = railImageUrlsForProduct({
+      metadata: { studio_rail_thumbnail: "https://x/dedicated.png" },
+      thumbnail: "https://x/thumb.png",
+      images: [
+        { url: "https://x/1.png" },
+        { url: "https://x/2.png" },
+        { url: "https://x/thumb.png" },
+        { url: "https://x/3.png" },
+        { url: "https://x/4.png" },
+        { url: "https://x/5.png" },
+      ],
+    });
+
+    expect(urls).toEqual([
+      "https://x/dedicated.png",
+      "https://x/thumb.png",
+      "https://x/1.png",
+      "https://x/2.png",
+      "https://x/3.png",
+      "https://x/4.png",
+    ]);
+  });
+
+  it("returns nothing for a product without images", async () => {
+    const { railImageUrlsForProduct } = await import("../studio-rail-box");
+    expect(railImageUrlsForProduct({ metadata: {}, thumbnail: null })).toEqual([]);
+  });
+});

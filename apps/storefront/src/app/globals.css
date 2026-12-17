@@ -345,7 +345,6 @@ button:disabled svg path {
   min-width: 0;
   height: var(--slide-h);
   padding: 0 2px;
-  transition: flex-basis 400ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .studio-rail__link {
@@ -380,9 +379,7 @@ button:disabled svg path {
   margin: 0;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
-  transition:
-    height 400ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -494,30 +491,8 @@ button:disabled svg path {
   margin-top: 2px;
 }
 
-/* Hover/focus (desktop) and tap (mobile) grow the product box from
-   110 × 250 to 230 × 320 in 400ms; neighbours part like garments on a real
-   rail and the active slide paints above them. */
-
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .studio-rail__slide:hover {
-    --slide-w: 230px;
-    --garment-h: 320px;
-  }
-}
-
-@media (min-width: 768px) {
-  .studio-rail__slide:focus-within {
-    --slide-w: 230px;
-    --garment-h: 320px;
-  }
-}
-
-.studio-rail__slide[data-expanded="true"] {
-  --slide-w: 230px;
-  --garment-h: 320px;
-  position: relative;
-  z-index: 2;
-}
+/* Hover/focus (desktop) and tap (mobile) reveal the front view and the
+   price tag, but never change the product box: it stays 110 × 250. */
 
 .studio-rail__slide:hover,
 .studio-rail__slide:focus-within {

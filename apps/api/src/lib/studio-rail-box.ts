@@ -29,14 +29,42 @@ const round = (value: number) => Math.round(value * 10000) / 10000;
 export const isHttpUrl = (value: unknown): value is string =>
   typeof value === "string" && /^https?:\/\//i.test(value);
 
-export const railImageUrls = (metadata: Record<string, unknown>): string[] => {
+const MAX_GALLERY_URLS = 4;
+
+/**
+ * Image URLs the storefront rail can use for a product: the dedicated rail
+ * selections when present, plus the product thumbnail and its first gallery
+ * images (but the rail falls back to those when a product has no dedicated
+ * rail images, so they need measuring too).
+ */
+export const railImageUrlsForProduct = (product: {
+  metadata?: Record<string, unknown> | null;
+  thumbnail?: string | null;
+  images?: Array<{ url?: string | null }> | null;
+}): string[] => {
   const urls = new Set<string>();
+  const metadata = product.metadata ?? {};
+
   for (const key of STUDIO_RAIL_IMAGE_KEYS) {
     const url = metadata[key];
     if (isHttpUrl(url)) {
       urls.add(url);
     }
   }
+
+  if (isHttpUrl(product.thumbnail)) {
+    urls.add(product.thumbnail);
+  }
+
+  let gallery = 0;
+  for (const image of product.images ?? []) {
+    if (gallery >= MAX_GALLERY_URLS) break;
+    if (isHttpUrl(image?.url) && !urls.has(image.url)) {
+      urls.add(image.url);
+      gallery += 1;
+    }
+  }
+
   return [...urls];
 };
 

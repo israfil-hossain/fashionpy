@@ -128,9 +128,9 @@ const toRailItem = (
     handle: product.handle,
     title: product.title,
     thumbnail,
-    thumbnailBox: dedicatedThumbnail ? boxes[dedicatedThumbnail] : undefined,
+    thumbnailBox: boxes[thumbnail],
     frontImage,
-    frontBox: dedicatedFront && frontImage === dedicatedFront ? boxes[dedicatedFront] : undefined,
+    frontBox: boxes[frontImage],
     backImage,
     variants: (product.variants ?? []).map(variant => ({
       id: variant.id,

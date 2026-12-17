@@ -130,7 +130,7 @@ const RailItem = ({
         onFocus={() => {
           void prefetchStudioRailOffers(item.id, locale);
         }}
-        onPointerDown={event => {
+        onPointerDown={(event: React.PointerEvent<HTMLAnchorElement>) => {
           downRef.current = { x: event.clientX, y: event.clientY, t: Date.now() };
         }}
         onClick={event => {

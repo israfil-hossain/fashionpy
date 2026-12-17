@@ -2,7 +2,7 @@ import { SubscriberArgs, SubscriberConfig } from "@medusajs/framework";
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils";
 import {
   collectStudioRailBoxes,
-  railImageUrls,
+  railImageUrlsForProduct,
 } from "../lib/studio-rail-box";
 
 type EventPayload = { id?: string };
@@ -27,7 +27,7 @@ export default async function studioRailBoxesHandler({
 
   const { data } = await query.graph({
     entity: "product",
-    fields: ["id", "metadata"],
+    fields: ["id", "metadata", "thumbnail", "images.url"],
     filters: { id },
   });
 
@@ -35,7 +35,12 @@ export default async function studioRailBoxesHandler({
   if (!product) return;
 
   const metadata = (product.metadata ?? {}) as Record<string, unknown>;
-  const urls = railImageUrls(metadata);
+  const enabled =
+    metadata.show_in_studio_rail === true ||
+    metadata.show_in_studio_rail === "true";
+  if (!enabled) return;
+
+  const urls = railImageUrlsForProduct(product);
   if (!urls.length) return;
 
   const result = await collectStudioRailBoxes(metadata, urls);
