@@ -26,10 +26,8 @@ export type StudioRailItem = {
   thumbnail: string | null;
   /** Trim box for the thumbnail when it is a dedicated rail image. */
   thumbnailBox?: StudioRailBox;
-  /** First image that differs from the hanging thumbnail — shown on hover. */
+  /** First image that differs from the hanging thumbnail — used by quick view. */
   frontImage?: string | null;
-  /** Trim box for the front image when it is a dedicated rail image. */
-  frontBox?: StudioRailBox;
   /** Second distinct image — the quick view's Back tab. */
   backImage?: string | null;
   variants?: StudioRailVariant[];

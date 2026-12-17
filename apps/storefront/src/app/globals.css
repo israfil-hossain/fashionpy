@@ -237,12 +237,12 @@ button:disabled svg path {
 .studio-rail {
   --rail-y: 24px;
   --track-pad: 24px;
-  /* Fixed product box: 110px wide / 250px tall at rest, growing to
-     230 × 320 on hover/focus/tap. The slide reserves the expanded height
-     (320 + 20 shadow + 44 caption) so the page never jumps. */
-  --slide-w: 110px;
+  /* Every product renders at the same height (the measured garment box is
+     scaled to it), and each slot is exactly as wide as that garment's own
+     aspect — big, uncropped, and never overlapping a neighbour. */
   --garment-h: 250px;
-  --slide-h: 384px;
+  --slide-h: calc(var(--garment-h) + 66px);
+  --trim-ar-default: 0.4;
   --rail-tilt: 0deg;
   position: relative;
   width: 100%;
@@ -341,7 +341,10 @@ button:disabled svg path {
 }
 
 .studio-rail__slide {
-  flex: 0 0 var(--slide-w);
+  /* 4px accounts for the two 2px gaps around the garment. */
+  flex: 0 0 calc(
+    var(--garment-h) * var(--trim-ar, var(--trim-ar-default)) + 4px
+  );
   min-width: 0;
   height: var(--slide-h);
   padding: 0 2px;
@@ -403,26 +406,23 @@ button:disabled svg path {
   -webkit-user-select: none;
 }
 
-/* One face of the garment (side/back or front). Wrappers carry the flip
-   transforms; images inside just render. */
+/* A garment face. The trimmed photo fills it exactly. */
 .studio-rail__face {
   position: absolute;
   inset: 0;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  overflow: visible;
+  overflow: hidden;
 }
 
-/* Dedicated rail photos come with a measured garment box: the frame is that
-   box scaled to the column height (capped by the column width), and the
-   photo is offset inside it. Nothing overflows the column, so a product can
-   never be covered by its neighbour or cropped by the rail edge. */
+/* Measured garment box: the slot already matches the garment's aspect, so
+   the frame fills it and the whole product renders at the same height as
+   every other product — uncropped, and with no spill into a neighbour. */
 .studio-rail__trim {
   position: relative;
-  width: min(100%, calc(var(--garment-h) * var(--trim-ar)));
-  max-height: 100%;
-  aspect-ratio: var(--trim-ar);
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 
@@ -491,8 +491,8 @@ button:disabled svg path {
   margin-top: 2px;
 }
 
-/* Hover/focus (desktop) and tap (mobile) reveal the front view and the
-   price tag, but never change the product box: it stays 110 × 250. */
+/* Hover/focus (desktop) and tap (mobile) show the price tag, but never
+   change the product's size. */
 
 .studio-rail__slide:hover,
 .studio-rail__slide:focus-within {
@@ -628,42 +628,11 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   }
 }
 
-/* Studio rail — hover/focus/tap-expand flips the garment to its front view */
+/* Studio rail — hover/focus shows the price tag; the product never changes
+   size, and the hanging view is the only photo rendered (a front view with
+   a different aspect would change the height, which is fixed by design). */
 .studio-rail__face--back {
   transform: rotateY(0deg);
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.studio-rail__face--front {
-  z-index: 1;
-  opacity: 0;
-  transform: rotateY(180deg);
-  transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.studio-rail__slide[data-has-front="true"]:hover .studio-rail__garment,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__garment,
-.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__garment {
-  transform: rotateY(-180deg);
-}
-
-.studio-rail__slide[data-has-front="true"]:hover .studio-rail__face--back,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__face--back,
-.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__face--back {
-  opacity: 0;
-}
-
-.studio-rail__slide[data-has-front="true"]:hover .studio-rail__face--front,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__face--front,
-.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__face--front {
-  opacity: 1;
-}
-
-.studio-rail__slide[data-has-front="true"]:hover .studio-rail__shadow,
-.studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__shadow,
-.studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__shadow {
-  transform: scaleX(0.86);
-  opacity: 0.65;
 }
 
 /* Studio rail — product quick view */
@@ -985,22 +954,11 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
 @media (prefers-reduced-motion: reduce) {
   .studio-rail__garment,
   .studio-rail__shadow,
-  .studio-rail__face--back,
-  .studio-rail__face--front {
+  .studio-rail__face--back {
     transition: none;
   }
 
-  .studio-rail__face--back,
-  .studio-rail__face--front,
-  .studio-rail__slide[data-has-front="true"]:hover .studio-rail__garment,
-  .studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__garment,
-  .studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__garment {
-    transform: none;
-  }
-
-  .studio-rail__slide[data-has-front="true"]:hover .studio-rail__shadow,
-  .studio-rail__slide[data-has-front="true"]:focus-within .studio-rail__shadow,
-  .studio-rail__slide[data-has-front="true"][data-expanded="true"] .studio-rail__shadow {
+  .studio-rail__face--back {
     transform: none;
   }
 

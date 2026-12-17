@@ -20,6 +20,26 @@ login-gated, so no real line item can be seeded here — prod re-test needs
 a deploy. Storefront tsc unchanged at the 130-error baseline (0 in touched
 files); ESLint still broken in this env (pre-existing jiti).
 
+## Session — Studio rail: one height for every product (2026-12-16)
+
+Final owner rule: every product must be the **same height**, at rest and on
+hover, uncropped, and as big as the measured box allows; fewer products per
+row is fine (3 on mobile). The rail now uses a fixed garment height
+(`--garment-h: 250px`) and gives each slide the width of its own measured
+garment aspect (`flex-basis: H × --trim-ar + 4px`), so every garment renders
+exactly 250px tall, uncropped, with no overlap; the number per row follows
+the garments (fewer on wide ones). The hover front-view flip is removed —
+a wider front image would change the height — so hover only reveals the
+price tag. The slide height is `H + 66px` (no growth reserved). `--trim-ar`
+is set on the slide from `thumbnailBox.ar`; faces clip to the slot.
+Verified on built :3100 @1440/1024/390: `garment.offsetHeight` is exactly
+250 for every slide, widths vary by aspect (local stock 187–487, production
+side profiles ~80–140), no trim leaves its slot (8px sway allowance), no
+page overflow, box unchanged on hover/tap. Remaining storefront tsc errors
+are the concurrent cart/auth refactor, not rail files. Production rollout:
+deploy, then re-run `bunx medusa exec ./src/scripts/backfill-studio-rail-boxes.ts`
+so every rail product (including gallery fallbacks) has a measured box.
+
 ## Session — Studio rail: fixed size on hover + fallback trimming (2026-12-16)
 
 Owner clarification: products must keep the same height at rest and on

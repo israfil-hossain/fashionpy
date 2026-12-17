@@ -17,21 +17,18 @@ const FaceImage = ({
   src,
   alt,
   box,
-  priority,
-  ariaHidden
+  priority
 }: {
   src: string;
   alt: string;
   box?: StudioRailBox;
   priority?: boolean;
-  ariaHidden?: boolean;
 }) => {
   if (!box) {
     return (
       <Image
         src={src}
         alt={alt}
-        aria-hidden={ariaHidden ? 'true' : undefined}
         fill
         draggable={false}
         sizes={RAIL_SIZES}
@@ -42,26 +39,14 @@ const FaceImage = ({
     );
   }
 
-  // Render the photo scaled so only the garment's measured bounds fill the
-  // trim frame; the frame itself is sized to the column, so nothing spills
-  // into a neighbouring product.
+  // The slot is already the garment's own aspect at the shared rail height,
+  // so the frame fills it and the photo inside is shifted to show exactly
+  // the measured garment bounds — no crop, no distortion.
   return (
-    <span
-      className="studio-rail__trim"
-      style={
-        {
-          '--trim-ar': box.ar,
-          '--trim-x': box.x,
-          '--trim-y': box.y,
-          '--trim-w': box.w,
-          '--trim-h': box.h
-        } as React.CSSProperties
-      }
-    >
+    <span className="studio-rail__trim">
       <Image
         src={src}
         alt={alt}
-        aria-hidden={ariaHidden ? 'true' : undefined}
         width={1000}
         height={1000}
         draggable={false}
@@ -101,22 +86,21 @@ const RailItem = ({
   onToggleExpand: (index: number) => void;
 }) => {
   const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const box = item.thumbnailBox;
   const style = {
     '--sway-delay': `${(index % 5) * -1.7}s`,
     '--sway-duration': `${7 + (index % 3) * 1.2}s`,
-    '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`
+    '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`,
+    ...(box ? { '--trim-ar': box.ar } : {})
   } as React.CSSProperties;
 
   const thumbnail = decodeURIComponent(item.thumbnail as string);
-  const front = item.frontImage ? decodeURIComponent(item.frontImage) : null;
-  const showFrontOnHover = Boolean(front && front !== thumbnail);
 
   return (
     <li
       className="studio-rail__slide"
       data-selected={selected ? 'true' : undefined}
       data-expanded={expanded ? 'true' : undefined}
-      data-has-front={showFrontOnHover ? 'true' : undefined}
       style={style}
     >
       <LocalizedClientLink
@@ -178,16 +162,6 @@ const RailItem = ({
                   priority={index < 6}
                 />
               </span>
-              {showFrontOnHover && (
-                <span className="studio-rail__face studio-rail__face--front">
-                  <FaceImage
-                    src={front as string}
-                    alt=""
-                    box={item.frontBox}
-                    ariaHidden
-                  />
-                </span>
-              )}
             </div>
           </div>
           <div
