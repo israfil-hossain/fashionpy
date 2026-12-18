@@ -19,7 +19,8 @@ const FaceImage = ({
   box,
   priority,
   cutout,
-  onAspect
+  onAspect,
+  onLoad
 }: {
   src: string;
   alt: string;
@@ -29,6 +30,8 @@ const FaceImage = ({
   cutout?: boolean;
   /** Reports the photo's own aspect; used to size unmeasured fallbacks. */
   onAspect?: (ar: number) => void;
+  /** Fires once this face's photo has loaded (fade-in / sway gating). */
+  onLoad?: () => void;
 }) => {
   const className = cutout
     ? 'studio-rail__image studio-rail__image--cutout'
@@ -49,6 +52,7 @@ const FaceImage = ({
           if (naturalWidth > 0 && naturalHeight > 0) {
             onAspect?.(naturalWidth / naturalHeight);
           }
+          onLoad?.();
         }}
       />
     );
@@ -69,6 +73,7 @@ const FaceImage = ({
         sizes={RAIL_SIZES}
         quality={85}
         className={className}
+        onLoad={onLoad}
         style={{
           position: 'absolute',
           width: `${100 / box.w}%`,
@@ -104,22 +109,43 @@ const RailItem = ({
   const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const [measuredBackAr, setMeasuredBackAr] = useState<number | null>(null);
   const [measuredFrontAr, setMeasuredFrontAr] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  // Mobile turn is single-surface: rotate to edge-on, swap the face's
+  // image, rotate back. Phase 1 = turning away, 2 = returning.
+  const [turnPhase, setTurnPhase] = useState<0 | 1 | 2>(0);
+  const [showFront, setShowFront] = useState(false);
+  const showFrontRef = useRef(false);
+
+  useEffect(() => {
+    if (!window.matchMedia('(max-width: 767px)').matches) return;
+    if (expanded === showFrontRef.current) return;
+
+    const swap = () => {
+      showFrontRef.current = !showFrontRef.current;
+      setShowFront(showFrontRef.current);
+      setTurnPhase(2);
+    };
+    setTurnPhase(1);
+    const swapTimer = window.setTimeout(swap, 240);
+    const doneTimer = window.setTimeout(() => setTurnPhase(0), 480);
+    return () => {
+      window.clearTimeout(swapTimer);
+      window.clearTimeout(doneTimer);
+    };
+  }, [expanded]);
+
   const box = item.thumbnailBox;
   const frontBox = item.frontBox;
+  const backAr = box?.ar ?? measuredBackAr;
+  const frontAr = frontBox?.ar ?? measuredFrontAr;
+  const activeAr = showFront ? frontAr : backAr;
   const style = {
     '--sway-delay': `${(index % 5) * -1.7}s`,
     '--sway-duration': `${7 + (index % 3) * 1.2}s`,
     '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`,
-    ...(box
-      ? { '--trim-ar': box.ar }
-      : measuredBackAr
-        ? { '--trim-ar': measuredBackAr }
-        : {}),
-    ...(frontBox
-      ? { '--trim-ar-front': frontBox.ar }
-      : measuredFrontAr
-        ? { '--trim-ar-front': measuredFrontAr }
-        : {})
+    ...(backAr ? { '--trim-ar': backAr } : {}),
+    ...(frontAr ? { '--trim-ar-front': frontAr } : {}),
+    ...(activeAr ? { '--active-ar': activeAr } : {})
   } as React.CSSProperties;
 
   const thumbnail = decodeURIComponent(item.thumbnail as string);
@@ -138,12 +164,26 @@ const RailItem = ({
   const frontSrc = front ? (frontCutout ?? front) : null;
   const frontRenderBox =
     frontCutout && frontBox ? { x: 0, y: 0, w: 1, h: 1, ar: frontBox.ar } : frontBox;
+  // The one visible surface: side view normally, front view after a
+  // mobile turn (desktop always renders both faces for the hover flip).
+  const showingFront = showFront && !!front;
+  const activeSrc = showingFront ? (frontSrc as string) : backSrc;
+  const activeBox = showingFront ? frontRenderBox : backBox;
+  const activeCutout = showingFront ? !!frontCutout : !!thumbnailCutout;
+  const activeOnAspect = showingFront
+    ? frontBox
+      ? undefined
+      : setMeasuredFrontAr
+    : box
+      ? undefined
+      : setMeasuredBackAr;
 
   return (
     <li
       className="studio-rail__slide"
       data-selected={selected ? 'true' : undefined}
       data-expanded={expanded ? 'true' : undefined}
+      data-loaded={loaded ? 'true' : undefined}
       style={style}
     >
       <LocalizedClientLink
@@ -197,15 +237,19 @@ const RailItem = ({
       >
         <div className="studio-rail__tilt">
           <div className="studio-rail__sway">
-            <div className="studio-rail__garment">
+            <div
+              className="studio-rail__garment"
+              data-turn={turnPhase}
+            >
               <span className="studio-rail__face studio-rail__face--back">
                 <FaceImage
-                  src={backSrc}
+                  src={activeSrc}
                   alt={item.title}
-                  box={backBox}
+                  box={activeBox}
                   priority={index < 6}
-                  cutout={!!thumbnailCutout}
-                  onAspect={box ? undefined : setMeasuredBackAr}
+                  cutout={activeCutout}
+                  onAspect={activeOnAspect}
+                  onLoad={() => setLoaded(true)}
                 />
               </span>
               {front && (

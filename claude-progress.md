@@ -4,6 +4,30 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail mobile turn rework + load polish (2026-12-18)
+
+Owner iPhone screenshots: turned garment sliced/ghosted mid-turn with
+size jump; Men/Women tiny vs Borka; thick rail line; first-load
+jitter. Root causes: per-face heights under the slot cap (front≠side
+height), iOS preserve-3d/backface ghosting, 7px fixed bar stroke,
+late aspect measuring + always-on sway.
+
+Fixes: --face-h unified height (wider face determines under cap) for
+garment + both trims; mobile single-surface turn (rotate to edge-on,
+swap src, rotate back; front face hidden ≤767px, data-turn phases;
+tap1 turn / tap2 quick view; drags unaffected); bar stroke 3px/1px
+mobile; images fade in on load (data-loaded), sway gated on load and
+selected-only on mobile; slide flex-basis transitions for measured
+fallbacks. Desktop unchanged (both faces 376px @1440, hover flip).
+Evidence: build passes, tsc 0 touched; Playwright Chromium touch
+@390 — heights 135 rest vs 134 turned, front face display:none, bar
+3px, sway only on selected slide, tap2 QV opens, drag clean, load
+widths stable 125=125; screenshots `/tmp/rail-turn2-mobile*.png`.
+WebKit binary unavailable in env — iOS ghosting addressed
+structurally (no 3D faces on mobile); owner iPhone re-check advised.
+Prod data unification remains: coverage report → backfill →
+re-report + dedicated images per worklist.
+
 ## Session — Studio rail mobile turn restored + big quick view (2026-12-18)
 
 Owner reversed the no-flip decision: wants the smooth front turn on

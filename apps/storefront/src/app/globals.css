@@ -361,9 +361,23 @@ button:disabled svg path {
 }
 
 .studio-rail__slide {
+  /* One height for both faces: the wider face determines it under the
+     slot cap, so side and front views always render at the same height
+     (no size jump mid-turn). Desktop cap never bites: height = --garment-h. */
+  --face-h: min(
+    var(--garment-h),
+    calc(
+      (var(--slot-max-w) - 4px) /
+        max(
+          var(--trim-ar, var(--trim-ar-default)),
+          var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
+        )
+    )
+  );
   /* Reserve room for the wider of the hanging and front views, so turning
      a garment to its front never resizes the slot (no shake, no shift) and
-     both faces keep their own aspect at the shared height. */
+     both faces keep their own aspect at the shared height. Late-measured
+     fallback aspects transition instead of snapping on first load. */
   flex: 0 0 min(
     calc(
       var(--garment-h) *
@@ -377,6 +391,7 @@ button:disabled svg path {
   min-width: 0;
   height: var(--slide-h);
   padding: 0 2px;
+  transition: flex-basis 0.5s ease;
 }
 
 .studio-rail__link {
@@ -410,18 +425,9 @@ button:disabled svg path {
   position: relative;
   z-index: 1;
   width: 100%;
-  /* Follows the taller face's scaled height when the mobile slot cap
-     bites, so the floor shadow stays right under the garment. */
-  height: min(
-    var(--garment-h),
-    calc(
-      (var(--slot-max-w) - 4px) /
-        min(
-          var(--trim-ar, var(--trim-ar-default)),
-          var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
-        )
-    )
-  );
+  /* Both faces share this height (see --face-h on the slide), so the
+     floor shadow follows the garment under the mobile slot cap too. */
+  height: var(--face-h);
   margin: 0;
   transform-style: preserve-3d;
   transform: rotateY(0deg);
@@ -447,6 +453,23 @@ button:disabled svg path {
   -webkit-user-drag: none;
   user-select: none;
   -webkit-user-select: none;
+  /* Fade in on load instead of popping; sway waits for the same signal. */
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.studio-rail__slide[data-loaded="true"] .studio-rail__image {
+  opacity: 1;
+}
+
+/* Sway starts only once the slide's photo has loaded, so garments don't
+   swing around while their slots are still settling on first load. */
+.studio-rail__sway {
+  animation-play-state: paused;
+}
+
+.studio-rail__slide[data-loaded="true"] .studio-rail__sway {
+  animation-play-state: running;
 }
 
 /* Cutouts carry real alpha: no blend or brightness lift — the rail shows
@@ -469,37 +492,24 @@ button:disabled svg path {
 }
 
 /* Measured garment box: each face gets a frame at its own aspect and the
-   shared rail height, centred in the slot — uncropped, undistorted, and
-   with no spill into a neighbour. When the slot-width cap bites (mobile),
-   width and height shrink together so the frame keeps the garment aspect. */
+   shared face height, centred in the slot — uncropped, undistorted, and
+   with no spill into a neighbour. --active-ar is the aspect of the face
+   currently on the visible surface (mobile turn swaps it at edge-on). */
 .studio-rail__trim {
   position: relative;
-  width: min(
-    calc(var(--garment-h) * var(--trim-ar, var(--trim-ar-default))),
-    calc(var(--slot-max-w) - 4px)
+  width: calc(
+    var(--face-h) * var(--active-ar, var(--trim-ar, var(--trim-ar-default)))
   );
-  height: min(
-    var(--garment-h),
-    calc((var(--slot-max-w) - 4px) / var(--trim-ar, var(--trim-ar-default)))
-  );
+  height: 100%;
   overflow: hidden;
 }
 
 .studio-rail__face--front .studio-rail__trim {
-  width: min(
-    calc(
-      var(--garment-h) *
-        var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
-    ),
-    calc(var(--slot-max-w) - 4px)
+  width: calc(
+    var(--face-h) *
+      var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
   );
-  height: min(
-    var(--garment-h),
-    calc(
-      (var(--slot-max-w) - 4px) /
-        var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
-    )
-  );
+  height: 100%;
 }
 
 .studio-rail__trim .studio-rail__image {
@@ -658,25 +668,49 @@ button:disabled svg path {
   }
 
   /* Touch layouts never turn on hover/focus (emulated hover flips
-     garments mid-scroll); the turn there is driven only by an
-     intentional tap, via [data-expanded] below. */
+     garments mid-scroll); the turn there is a single-surface tap turn
+     (see below), never the two-face 3D flip iOS Safari ghosts. */
   .studio-rail__slide:hover .studio-rail__garment,
   .studio-rail__slide:focus-within .studio-rail__garment {
     transform: none;
   }
 
-  /* Tap-to-turn, with a smoother settle than the desktop spring and no
-     sway while turned (sway + flip compounding reads as wobble). */
+  .studio-rail__face--front {
+    display: none;
+  }
+
+  /* One surface turns to edge-on, swaps image, turns back. The swap
+     happens at the invisible edge-on frame (phase 1 → 2 at 240ms). */
   .studio-rail__garment {
-    transition: transform 0.55s cubic-bezier(0.42, 0, 0.18, 1);
+    transition: transform 0.24s ease-in;
   }
 
-  .studio-rail__slide[data-expanded="true"] .studio-rail__garment {
-    transform: rotateY(180deg);
+  .studio-rail__garment[data-turn="1"] {
+    transform: rotateY(90deg);
   }
 
+  .studio-rail__garment[data-turn="2"] {
+    transition-timing-function: ease-out;
+  }
+
+  /* While a garment is turned it stays still. */
   .studio-rail__slide[data-expanded="true"] .studio-rail__sway {
     animation: none;
+  }
+
+  /* Only the centred garment sways on phones: 13 always-on 3D layers
+     cost visible scroll/turn jank on iPhone. */
+  .studio-rail__slide:not([data-selected="true"]) .studio-rail__sway {
+    animation: none;
+  }
+
+  /* Thinner hanging line on phones. */
+  .studio-rail__bar-main {
+    stroke-width: 3;
+  }
+
+  .studio-rail__bar-hi {
+    stroke-width: 1;
   }
 
   .studio-rail__caption {
