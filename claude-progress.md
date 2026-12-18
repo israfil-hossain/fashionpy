@@ -4,6 +4,27 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail full mobile height + top-center profile menu (2026-12-18)
+
+Prod read-only check (root .env DB): 41 rail products, 11 boxed (all
+Borka), **0 cutouts**, 40 with dedicated images — Men/Women never got
+boxes because they were saved before the subscriber existed and the
+prod backfill was never run. Owner chose full height over 3-up.
+
+Code: mobile slot cap 32vw→85vw guardrail (boxed garments now render
+at full shared height ~335px @390, same with/without turn; only
+un-boxed landscape fallbacks stay capped); RAIL_SIZES mobile 55vw.
+Dropdown gains mobilePosition variant; UserDropdown uses top-center
+(mobile: fixed top, centred, max-w-sm; sm: unchanged anchored menu;
+CartDropdown keeps bottom sheet). Evidence: build passes, tsc 0
+touched; Playwright @390 — garment 339 rest / 335 turned, tap1 flip,
+tap2 QV, dropdown top:8 left/right gaps 8/8 width 374; @1440 dropdown
+anchored under button unchanged; screenshots
+`/tmp/rail-fullh-mobile.png`, `/tmp/rail-dropdown-mobile.png`.
+Remaining owner steps in prod: coverage report → backfill → re-report
+(boxes+cutouts for 41), dedicated images for any still-fallback rows,
+fresh iPhone screenshots.
+
 ## Session — Studio rail mobile turn rework + load polish (2026-12-18)
 
 Owner iPhone screenshots: turned garment sliced/ghosted mid-turn with

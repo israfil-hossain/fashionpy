@@ -243,9 +243,9 @@ button:disabled svg path {
      scales with the viewport so products stay readable on large screens
      and touchable on phones; fewer items fit per row as a result. */
   --garment-h: clamp(360px, 26vw, 440px);
-  /* Widest allowed slot width. Mobile caps this so at least three items
-     always fit on screen; wide garments then scale down proportionally
-     (contained, never cropped) instead of pushing neighbours off. */
+  /* Widest allowed slot width. Mobile caps this loosely (85vw) purely
+     as a guardrail against un-boxed landscape fallbacks; boxed garments
+     are unaffected and keep the full shared height. */
   --slot-max-w: 100000px;
   --slide-h: calc(var(--garment-h) + 66px);
   --trim-ar-default: 0.4;
@@ -650,9 +650,10 @@ button:disabled svg path {
     --track-pad: 18px;
     --rail-sag: 18px;
     --garment-h: clamp(300px, 86vw, 350px);
-    /* At least three slots on screen at any aspect; wider garments
-       scale down inside their slot (see .studio-rail__trim). */
-    --slot-max-w: 32vw;
+    /* Guardrail only: boxed garments (aspect ≤ ~0.9) render at the full
+       shared height like Borka; just un-boxed landscape fallbacks
+       (aspect ~2) stay capped instead of eating the whole screen. */
+    --slot-max-w: 85vw;
     padding: 16px 0 12px;
   }
 

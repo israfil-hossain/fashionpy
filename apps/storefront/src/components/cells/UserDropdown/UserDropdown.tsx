@@ -93,7 +93,7 @@ export const UserDropdown = ({
         )}
       </button>
 
-      <Dropdown show={open}>
+      <Dropdown show={open} mobilePosition="top-center">
         {isLoggedIn ? (
           <div className="w-[260px] p-1">
             <div

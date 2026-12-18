@@ -11,7 +11,7 @@ import type { StudioRailBox, StudioRailGroup, StudioRailItem } from '@/types/stu
 
 import { StudioRailQuickView, prefetchStudioRailOffers } from './StudioRailQuickView';
 
-const RAIL_SIZES = '(min-width: 1024px) 26vw, (min-width: 768px) 36vw, 34vw';
+const RAIL_SIZES = '(min-width: 1024px) 26vw, (min-width: 768px) 36vw, 55vw';
 
 const FaceImage = ({
   src,
