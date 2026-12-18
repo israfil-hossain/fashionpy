@@ -16,6 +16,7 @@ type StudioRailMetadata = {
   studio_rail_front_image?: unknown;
   studio_rail_back_image?: unknown;
   studio_rail_boxes?: unknown;
+  studio_rail_cutouts?: unknown;
 };
 
 type RailBoxMap = Record<string, StudioRailBox>;
@@ -46,6 +47,15 @@ const readBoxes = (value: unknown): RailBoxMap => {
     if (read) boxes[url] = read;
   }
   return boxes;
+};
+
+const readCutouts = (value: unknown): Record<string, string> => {
+  if (!value || typeof value !== 'object') return {};
+  const cutouts: Record<string, string> = {};
+  for (const [url, cutout] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof cutout === 'string' && cutout.trim()) cutouts[url] = cutout.trim();
+  }
+  return cutouts;
 };
 
 const distinctImages = (product: HttpTypes.StoreProduct): string[] => {
@@ -104,6 +114,7 @@ const toRailItem = (
   const dedicatedThumbnail = metadataUrl(metadata.studio_rail_thumbnail);
   const dedicatedFront = metadataUrl(metadata.studio_rail_front_image);
   const boxes = readBoxes(metadata.studio_rail_boxes);
+  const cutouts = readCutouts(metadata.studio_rail_cutouts);
   const thumbnail = dedicatedThumbnail ?? product.thumbnail;
   if (!thumbnail) return null;
 
@@ -129,8 +140,10 @@ const toRailItem = (
     title: product.title,
     thumbnail,
     thumbnailBox: boxes[thumbnail],
+    thumbnailCutout: cutouts[thumbnail],
     frontImage,
     frontBox: frontImage ? boxes[frontImage] : undefined,
+    frontCutout: frontImage ? cutouts[frontImage] : undefined,
     backImage,
     variants: (product.variants ?? []).map(variant => ({
       id: variant.id,

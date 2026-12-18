@@ -11,19 +11,28 @@ import type { StudioRailBox, StudioRailGroup, StudioRailItem } from '@/types/stu
 
 import { StudioRailQuickView, prefetchStudioRailOffers } from './StudioRailQuickView';
 
-const RAIL_SIZES = '(min-width: 768px) 34vw, 120vw';
+const RAIL_SIZES = '(min-width: 1024px) 26vw, (min-width: 768px) 36vw, 80vw';
 
 const FaceImage = ({
   src,
   alt,
   box,
-  priority
+  priority,
+  cutout,
+  onAspect
 }: {
   src: string;
   alt: string;
   box?: StudioRailBox;
   priority?: boolean;
+  /** Already cropped to the garment box with a transparent backdrop. */
+  cutout?: boolean;
+  /** Reports the photo's own aspect; used to size unmeasured fallbacks. */
+  onAspect?: (ar: number) => void;
 }) => {
+  const className = cutout
+    ? 'studio-rail__image studio-rail__image--cutout'
+    : 'studio-rail__image';
   if (!box) {
     return (
       <Image
@@ -33,15 +42,22 @@ const FaceImage = ({
         draggable={false}
         sizes={RAIL_SIZES}
         quality={85}
-        className="studio-rail__image"
+        className={className}
         priority={priority}
+        onLoad={event => {
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          if (naturalWidth > 0 && naturalHeight > 0) {
+            onAspect?.(naturalWidth / naturalHeight);
+          }
+        }}
       />
     );
   }
 
   // The slot is already the garment's own aspect at the shared rail height,
   // so the frame fills it and the photo inside is shifted to show exactly
-  // the measured garment bounds — no crop, no distortion.
+  // the measured garment bounds — no crop, no distortion. A cutout arrives
+  // already cropped, so its box is the full frame.
   return (
     <span className="studio-rail__trim">
       <Image
@@ -52,7 +68,7 @@ const FaceImage = ({
         draggable={false}
         sizes={RAIL_SIZES}
         quality={85}
-        className="studio-rail__image"
+        className={className}
         style={{
           position: 'absolute',
           width: `${100 / box.w}%`,
@@ -86,18 +102,42 @@ const RailItem = ({
   onToggleExpand: (index: number) => void;
 }) => {
   const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const [measuredBackAr, setMeasuredBackAr] = useState<number | null>(null);
+  const [measuredFrontAr, setMeasuredFrontAr] = useState<number | null>(null);
   const box = item.thumbnailBox;
   const frontBox = item.frontBox;
   const style = {
     '--sway-delay': `${(index % 5) * -1.7}s`,
     '--sway-duration': `${7 + (index % 3) * 1.2}s`,
     '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`,
-    ...(box ? { '--trim-ar': box.ar } : {}),
-    ...(frontBox ? { '--trim-ar-front': frontBox.ar } : {})
+    ...(box
+      ? { '--trim-ar': box.ar }
+      : measuredBackAr
+        ? { '--trim-ar': measuredBackAr }
+        : {}),
+    ...(frontBox
+      ? { '--trim-ar-front': frontBox.ar }
+      : measuredFrontAr
+        ? { '--trim-ar-front': measuredFrontAr }
+        : {})
   } as React.CSSProperties;
 
   const thumbnail = decodeURIComponent(item.thumbnail as string);
   const front = item.frontImage ? decodeURIComponent(item.frontImage) : null;
+  // Cutouts are pre-cropped to the garment box server-side, so they render
+  // as a full-frame box at the measured aspect with no backdrop to blend.
+  const thumbnailCutout = item.thumbnailCutout
+    ? decodeURIComponent(item.thumbnailCutout)
+    : null;
+  const frontCutout = item.frontCutout
+    ? decodeURIComponent(item.frontCutout)
+    : null;
+  const backSrc = thumbnailCutout ?? thumbnail;
+  const backBox =
+    thumbnailCutout && box ? { x: 0, y: 0, w: 1, h: 1, ar: box.ar } : box;
+  const frontSrc = front ? (frontCutout ?? front) : null;
+  const frontRenderBox =
+    frontCutout && frontBox ? { x: 0, y: 0, w: 1, h: 1, ar: frontBox.ar } : frontBox;
 
   return (
     <li
@@ -159,10 +199,12 @@ const RailItem = ({
             <div className="studio-rail__garment">
               <span className="studio-rail__face studio-rail__face--back">
                 <FaceImage
-                  src={thumbnail}
+                  src={backSrc}
                   alt={item.title}
-                  box={item.thumbnailBox}
+                  box={backBox}
                   priority={index < 6}
+                  cutout={!!thumbnailCutout}
+                  onAspect={box ? undefined : setMeasuredBackAr}
                 />
               </span>
               {front && (
@@ -170,7 +212,13 @@ const RailItem = ({
                   className="studio-rail__face studio-rail__face--front"
                   aria-hidden="true"
                 >
-                  <FaceImage src={front} alt={item.title} box={item.frontBox} />
+                  <FaceImage
+                    src={frontSrc as string}
+                    alt={item.title}
+                    box={frontRenderBox}
+                    cutout={!!frontCutout}
+                    onAspect={frontBox ? undefined : setMeasuredFrontAr}
+                  />
                 </span>
               )}
             </div>

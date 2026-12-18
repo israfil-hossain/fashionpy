@@ -239,8 +239,10 @@ button:disabled svg path {
   --track-pad: 24px;
   /* Every product renders at the same height (the measured garment box is
      scaled to it), and each slot is exactly as wide as that garment's own
-     aspect — big, uncropped, and never overlapping a neighbour. */
-  --garment-h: 250px;
+     aspect — big, uncropped, and never overlapping a neighbour. The height
+     scales with the viewport so products stay readable on large screens
+     and touchable on phones; fewer items fit per row as a result. */
+  --garment-h: clamp(360px, 26vw, 440px);
   --slide-h: calc(var(--garment-h) + 66px);
   --trim-ar-default: 0.4;
   --rail-tilt: 0deg;
@@ -429,6 +431,13 @@ button:disabled svg path {
   -webkit-user-select: none;
 }
 
+/* Cutouts carry real alpha: no blend or brightness lift — the rail shows
+   straight through them. */
+.studio-rail__image--cutout {
+  mix-blend-mode: normal;
+  filter: none;
+}
+
 /* A garment face. The trimmed photo fills it exactly. */
 .studio-rail__face {
   position: absolute;
@@ -576,11 +585,18 @@ button:disabled svg path {
   }
 }
 
+@media (max-width: 1023px) {
+  .studio-rail {
+    --garment-h: clamp(320px, 44vw, 360px);
+  }
+}
+
 @media (max-width: 767px) {
   .studio-rail {
     --rail-y: 18px;
     --track-pad: 18px;
     --rail-sag: 18px;
+    --garment-h: clamp(300px, 86vw, 350px);
     padding: 16px 0 12px;
   }
 

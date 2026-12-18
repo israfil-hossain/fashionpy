@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+
+import type { IFileModuleService } from "@medusajs/framework/types";
 import sharp from "sharp";
 
 /**
@@ -20,6 +23,10 @@ export const STUDIO_RAIL_IMAGE_KEYS = [
 
 const SCAN_SIZE = 256;
 const BACKGROUND_TOLERANCE = 16;
+const CUTOUT_MAX_EDGE = 1200;
+const CUTOUT_TOLERANCE = 36;
+const CUTOUT_FEATHER = 72;
+const CUTOUT_MIN_BORDER_SOLID = 0.8;
 const MIN_CONTENT_AREA = 0.02;
 const MAX_BYTES = 12 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 8000;
@@ -148,9 +155,7 @@ export const trimBoxFromBuffer = async (
   }
 };
 
-export const computeStudioRailBox = async (
-  url: string
-): Promise<StudioRailBox | null> => {
+const fetchImageBuffer = async (url: string): Promise<Buffer | null> => {
   if (!isHttpUrl(url)) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -165,12 +170,20 @@ export const computeStudioRailBox = async (
     const buffer = Buffer.from(await response.arrayBuffer());
     if (!buffer.length || buffer.length > MAX_BYTES) return null;
 
-    return await trimBoxFromBuffer(buffer);
+    return buffer;
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+};
+
+export const computeStudioRailBox = async (
+  url: string
+): Promise<StudioRailBox | null> => {
+  const buffer = await fetchImageBuffer(url);
+  if (!buffer) return null;
+  return trimBoxFromBuffer(buffer);
 };
 
 /**
@@ -219,3 +232,229 @@ export const collectStudioRailBoxes = async (
 
   return { boxes, changed, computed };
 };
+
+/**
+ * Build a transparent cutout of the garment: the measured garment box is
+ * cropped, and the solid backdrop is keyed out to alpha. Only pixels
+ * reachable from the photo border within tolerance of the corner colour
+ * become transparent, so white regions enclosed by the garment (a white
+ * panel on a white backdrop) stay opaque. The border must be mostly the
+ * corner colour — photos with modelled or busy backgrounds are skipped
+ * and keep their normal render. Returns the webp bytes plus the box the
+ * crop came from.
+ */
+export const buildCutoutFromBuffer = async (
+  buffer: Buffer
+): Promise<{ buffer: Buffer; box: StudioRailBox } | null> => {
+  try {
+    const box = await trimBoxFromBuffer(buffer);
+    if (!box) return null;
+
+    const { data, info } = await sharp(buffer)
+      .rotate()
+      .resize({
+        width: CUTOUT_MAX_EDGE,
+        height: CUTOUT_MAX_EDGE,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    const { width, height, channels } = info;
+    if (!width || !height || channels !== 4) return null;
+
+    const diffAt = (x: number, y: number, bgR: number, bgG: number, bgB: number) => {
+      const offset = (y * width + x) * channels;
+      return Math.max(
+        Math.abs(data[offset] - bgR),
+        Math.abs(data[offset + 1] - bgG),
+        Math.abs(data[offset + 2] - bgB)
+      );
+    };
+
+    const patch = Math.max(1, Math.min(8, Math.floor(width / 32), Math.floor(height / 32)));
+    let bgR = 0;
+    let bgG = 0;
+    let bgB = 0;
+    let samples = 0;
+    for (let y = 0; y < patch; y++) {
+      for (let x = 0; x < patch; x++) {
+        const offset = y * width * channels + x * channels;
+        bgR += data[offset];
+        bgG += data[offset + 1];
+        bgB += data[offset + 2];
+        samples += 1;
+      }
+    }
+    bgR = Math.round(bgR / samples);
+    bgG = Math.round(bgG / samples);
+    bgB = Math.round(bgB / samples);
+
+    const diffs = new Uint8Array(width * height);
+    let borderTotal = 0;
+    let borderSolid = 0;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const diff = diffAt(x, y, bgR, bgG, bgB);
+        diffs[y * width + x] = Math.min(255, diff);
+        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+          borderTotal += 1;
+          if (diff <= CUTOUT_TOLERANCE) borderSolid += 1;
+        }
+      }
+    }
+    if (borderTotal === 0 || borderSolid / borderTotal < CUTOUT_MIN_BORDER_SOLID) {
+      return null;
+    }
+
+    const visited = new Uint8Array(width * height);
+    const queue = new Int32Array(width * height);
+    let tail = 0;
+    const seed = (index: number) => {
+      if (!visited[index] && diffs[index] <= CUTOUT_TOLERANCE) {
+        visited[index] = 1;
+        queue[tail++] = index;
+      }
+    };
+    for (let x = 0; x < width; x++) {
+      seed(x);
+      seed((height - 1) * width + x);
+    }
+    for (let y = 0; y < height; y++) {
+      seed(y * width);
+      seed(y * width + width - 1);
+    }
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head];
+      const x = index % width;
+      const y = Math.floor(index / width);
+      const neighbours = [
+        x > 0 ? index - 1 : -1,
+        x < width - 1 ? index + 1 : -1,
+        y > 0 ? index - width : -1,
+        y < height - 1 ? index + width : -1,
+      ];
+      for (const next of neighbours) {
+        if (next >= 0) seed(next);
+      }
+    }
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index = y * width + x;
+        const offset = index * channels;
+        if (visited[index]) {
+          data[offset + 3] = 0;
+          continue;
+        }
+        const touchesBg =
+          (x > 0 && visited[index - 1]) ||
+          (x < width - 1 && visited[index + 1]) ||
+          (y > 0 && visited[index - width]) ||
+          (y < height - 1 && visited[index + width]);
+        if (touchesBg && diffs[index] < CUTOUT_FEATHER) {
+          const ratio = (diffs[index] - CUTOUT_TOLERANCE) / (CUTOUT_FEATHER - CUTOUT_TOLERANCE);
+          data[offset + 3] = Math.round(255 * Math.max(0, Math.min(1, ratio)));
+        } else {
+          data[offset + 3] = 255;
+        }
+      }
+    }
+
+    const left = Math.max(0, Math.min(width - 1, Math.round(box.x * width)));
+    const top = Math.max(0, Math.min(height - 1, Math.round(box.y * height)));
+    const cropW = Math.max(1, Math.min(width - left, Math.round(box.w * width)));
+    const cropH = Math.max(1, Math.min(height - top, Math.round(box.h * height)));
+
+    const webp = await sharp(data, { raw: { width, height, channels: 4 } })
+      .extract({ left, top, width: cropW, height: cropH })
+      .webp({ quality: 85, alphaQuality: 90 })
+      .toBuffer();
+
+    return { buffer: webp, box };
+  } catch {
+    return null;
+  }
+};
+
+export const computeStudioRailCutout = async (
+  url: string
+): Promise<{ buffer: Buffer; box: StudioRailBox } | null> => {
+  const buffer = await fetchImageBuffer(url);
+  if (!buffer) return null;
+  return buildCutoutFromBuffer(buffer);
+};
+
+export const studioRailCutoutFilename = (url: string): string =>
+  `studio-rail/${createHash("sha256").update(url).digest("hex").slice(0, 32)}.webp`;
+
+/**
+ * Merge transparent cutouts into the metadata for the current rail image
+ * URLs, uploading each newly built one through `upload`. Same change
+ * semantics as the boxes collector: a failed build/upload stores nothing
+ * and reports no change, so the subscriber cannot loop on it.
+ */
+export const collectStudioRailCutouts = async (
+  metadata: Record<string, unknown>,
+  urls: string[],
+  upload: (filename: string, content: Buffer) => Promise<string | null>
+): Promise<{
+  cutouts: Record<string, string>;
+  changed: boolean;
+  computed: number;
+}> => {
+  const storedRaw =
+    metadata.studio_rail_cutouts &&
+    typeof metadata.studio_rail_cutouts === "object"
+      ? (metadata.studio_rail_cutouts as Record<string, unknown>)
+      : {};
+  const stored: Record<string, string> = {};
+  for (const [url, value] of Object.entries(storedRaw)) {
+    if (typeof value === "string" && value.trim()) stored[url] = value;
+  }
+
+  const cutouts: Record<string, string> = {};
+  const kept: Record<string, string> = {};
+  let computed = 0;
+
+  for (const url of urls) {
+    const existing = stored[url];
+    if (existing) {
+      kept[url] = existing;
+      cutouts[url] = existing;
+      continue;
+    }
+
+    computed += 1;
+    const built = await computeStudioRailCutout(url);
+    if (!built) continue;
+
+    const uploaded = await upload(studioRailCutoutFilename(url), built.buffer).catch(
+      () => null
+    );
+    if (uploaded) cutouts[url] = uploaded;
+  }
+
+  const prunedStale = Object.keys(stored).length !== Object.keys(kept).length;
+  const changed = prunedStale || JSON.stringify(cutouts) !== JSON.stringify(kept);
+
+  return { cutouts, changed, computed };
+};
+
+/** Upload one cutout through the Medusa file module; returns its public URL. */
+export const makeStudioRailCutoutUploader = (
+  fileModule: Pick<IFileModuleService, "createFiles">
+): ((filename: string, content: Buffer) => Promise<string | null>) =>
+  async (filename, content) => {
+    const [file] = await fileModule.createFiles([
+      {
+        filename,
+        mimeType: "image/webp",
+        content: content.toString("base64"),
+        access: "public",
+      },
+    ]);
+    return file?.url ?? null;
+  };

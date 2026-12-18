@@ -4,6 +4,33 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail: transparent cutouts + bigger garments (2026-12-18)
+
+Owner report: mobile products show their photo background; every product
+is too small on mobile and large screens. Decisions (asked): balanced-big
+sizes, real server cutouts, uniform-height rule kept.
+
+API: `buildCutoutFromBuffer` in `lib/studio-rail-box.ts` — flood-fill from
+the border within tolerance of the corner colour (enclosed white garment
+regions stay opaque), feathered edge, ≥80% solid-border gate, crop to the
+measured box, WebP out. Subscriber + backfill upload via `Modules.FILE`
+and store `metadata.studio_rail_cutouts` (same no-loop change semantics as
+boxes). Storefront: cutouts render full-frame at the measured aspect with
+no `multiply`/brightness; unmeasured fallbacks report their natural aspect
+(wide photos no longer shrink into the 0.4 default slot); `--garment-h`
+now `clamp(360px,26vw,440px)` desktop / `clamp(320px,44vw,360px)` ≤1023 /
+`clamp(300px,86vw,350px)` mobile; `RAIL_SIZES` updated.
+
+Evidence: cutout/box tests 17/17; local backfill built 59 cutouts /
+updated 37 products via the real S3 path; storefront build passes, root
+lint clean, tsc 129 = baseline (0 touched). Playwright built :3100:
+heights 313@360 → 447@1920, 26/26 images cutout-rendered, hover turn +
+mobile tap-expand intact, 0 page errors; screenshots
+`/tmp/rail-big-{390,1440}.png` (no background rectangles). 1024px page
+overflow is from the header category row / neighbouring carousel, not
+the rail. Production: deploy, then re-run the backfill exec; restart the
+long-running :3000 dev server (production build overwrote its cache).
+
 ## Session — Studio rail front turn + curved rail (2026-12-18)
 
 Owner report: Borka & Abaya size perfect but hover never showed the front;

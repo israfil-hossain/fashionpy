@@ -26,11 +26,16 @@ export type StudioRailItem = {
   thumbnail: string | null;
   /** Trim box for the thumbnail when it is a dedicated rail image. */
   thumbnailBox?: StudioRailBox;
+  /** Transparent cutout of the thumbnail (already cropped to the garment
+   *  box on the server), when one was generated. */
+  thumbnailCutout?: string;
   /** First image that differs from the hanging thumbnail — shown on the
    *  rail when a garment turns to the front, and by quick view. */
   frontImage?: string | null;
   /** Trim box for the front image when it was measured. */
   frontBox?: StudioRailBox;
+  /** Transparent cutout of the front image, when one was generated. */
+  frontCutout?: string;
   /** Second distinct image — the quick view's Back tab. */
   backImage?: string | null;
   variants?: StudioRailVariant[];
