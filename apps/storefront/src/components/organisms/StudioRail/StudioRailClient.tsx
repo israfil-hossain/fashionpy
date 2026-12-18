@@ -88,14 +88,18 @@ const RailItem = ({
   item,
   index,
   selected,
+  expanded,
   locale,
-  onOpen
+  onOpen,
+  onToggleExpand
 }: {
   item: StudioRailItem;
   index: number;
   selected: boolean;
+  expanded: boolean;
   locale: string;
   onOpen: (item: StudioRailItem, index: number) => void;
+  onToggleExpand: (index: number) => void;
 }) => {
   const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const [measuredBackAr, setMeasuredBackAr] = useState<number | null>(null);
@@ -139,6 +143,7 @@ const RailItem = ({
     <li
       className="studio-rail__slide"
       data-selected={selected ? 'true' : undefined}
+      data-expanded={expanded ? 'true' : undefined}
       style={style}
     >
       <LocalizedClientLink
@@ -168,9 +173,10 @@ const RailItem = ({
           ) {
             return;
           }
-          // Touch screens have no hover turn: a tap opens the quick view
-          // directly. A moved/long press is a scroll or carousel drag,
-          // not a tap, and must not open anything.
+          // Touch screens have no hover: first tap turns the garment to
+          // its front view, tapping it again opens the quick view. A
+          // moved/long press is a scroll or carousel drag, not a tap,
+          // and must neither turn nor open anything.
           if (window.matchMedia('(max-width: 767px)').matches) {
             const down = downRef.current;
             const moved =
@@ -178,7 +184,11 @@ const RailItem = ({
             if (moved) return;
             event.preventDefault();
             void prefetchStudioRailOffers(item.id, locale);
-            onOpen(item, index);
+            if (expanded) {
+              onOpen(item, index);
+            } else {
+              onToggleExpand(index);
+            }
             return;
           }
           event.preventDefault();
@@ -252,6 +262,7 @@ export const StudioRailClient = ({
 
   const [active, setActive] = useState(initialKey);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [quickView, setQuickView] = useState<{ item: StudioRailItem; index: number } | null>(
     null
   );
@@ -367,6 +378,7 @@ export const StudioRailClient = ({
     emblaApi.reInit();
     emblaApi.scrollTo(0, true);
     setSelectedIndex(0);
+    setExpandedIndex(null);
     emblaApi.rootNode().style.setProperty('--rail-tilt', '0deg');
   }, [emblaApi, active, group.items.length]);
 
@@ -384,14 +396,28 @@ export const StudioRailClient = ({
         event.preventDefault();
         scrollNext();
       }
+      if (event.key === 'Escape') {
+        setExpandedIndex(null);
+      }
     },
     [scrollPrev, scrollNext]
   );
+
+  const onViewportPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!(event.target as HTMLElement).closest('.studio-rail__slide')) {
+      setExpandedIndex(null);
+    }
+  }, []);
+
+  const onToggleExpand = useCallback((index: number) => {
+    setExpandedIndex(index);
+  }, []);
 
   return (
     <section
       className="studio-rail"
       aria-labelledby="studio-rail-heading"
+      onPointerDown={onViewportPointerDown}
     >
       <div className="studio-rail__header">
         <div className="studio-rail__intro">
@@ -474,7 +500,9 @@ export const StudioRailClient = ({
                 item={item}
                 index={index}
                 selected={index === selectedIndex}
+                expanded={index === expandedIndex}
                 locale={locale}
+                onToggleExpand={onToggleExpand}
                 onOpen={(openedItem, openedIndex) =>
                   setQuickView({ item: openedItem, index: openedIndex })
                 }

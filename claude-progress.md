@@ -4,6 +4,26 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail mobile turn restored + big quick view (2026-12-18)
+
+Owner reversed the no-flip decision: wants the smooth front turn on
+mobile everywhere like desktop, bigger quick-view product, and reports
+Men mobile garments tiny vs perfect Borka (root cause: prod boxes/
+cutouts missing for Men — fix is the prod backfill + dedicated-image
+worklist, not sizing; 32vw cap kept per owner choice).
+
+Code: mobile tap1 turns ([data-expanded] inside max-767 only, after
+the hover guard), tap2 opens quick view; hover CSS stays gated to
+hover-capable devices so scrolls never flip; mobile turn retimed to
+0.55s ease-in-out with sway paused while turned. Quick view: media
+min-height 36vh→clamp(420px,58dvh,580px) mobile (52vh base), and
+renders front/back cutouts (backCutout plumbed; API already generates
+it). Evidence: build passes, tsc 129 baseline/0 touched; Playwright
+built :3100 — tap1 expanded + rotateY180 + sway none, tap2 QV opens
+(media 490px @390, cutout src), drag no flip/QV, desktop hover intact;
+screenshots `/tmp/rail-turn-mobile.png`, `/tmp/rail-qv-mobile-big.png`.
+Dev :3000 still needs restart (prod build overwrote its cache).
+
 ## Session — Studio rail mobile: no flip, 3-up slots (2026-12-18)
 
 Owner mobile reports: photo backgrounds still visible, tap flip

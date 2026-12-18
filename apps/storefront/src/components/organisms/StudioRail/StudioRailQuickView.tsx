@@ -187,7 +187,11 @@ export const StudioRailQuickView = ({
 
   const frontImage = item.frontImage ?? item.thumbnail;
   const backImage = item.backImage;
-  const activeImage = view === 'back' && backImage ? backImage : frontImage;
+  // Cutouts are pre-cropped to the garment with the backdrop keyed out,
+  // so the garment fills the media frame like it does on the rail.
+  const frontSrc = item.frontCutout ?? frontImage;
+  const backSrc = item.backCutout ?? backImage;
+  const activeImage = view === 'back' && backImage ? backSrc : frontSrc;
 
   const handleAddToCart = async (event: React.MouseEvent<HTMLButtonElement>) => {
     if (!canAdd || !winner || !selectedVariant) return;
@@ -279,7 +283,7 @@ export const StudioRailQuickView = ({
           <div className="studio-qv__glow" aria-hidden="true" />
           {frontImage && (
             <Image
-              src={decodeURIComponent(frontImage)}
+              src={decodeURIComponent(frontSrc as string)}
               alt={view === 'front' ? item.title : ''}
               aria-hidden={view !== 'front'}
               fill
@@ -291,7 +295,7 @@ export const StudioRailQuickView = ({
           )}
           {backImage && (
             <Image
-              src={decodeURIComponent(backImage)}
+              src={decodeURIComponent(backSrc as string)}
               alt={view === 'back' ? item.title : ''}
               aria-hidden={view !== 'back'}
               fill

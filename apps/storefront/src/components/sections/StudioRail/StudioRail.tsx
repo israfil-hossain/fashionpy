@@ -145,6 +145,7 @@ const toRailItem = (
     frontBox: frontImage ? boxes[frontImage] : undefined,
     frontCutout: frontImage ? cutouts[frontImage] : undefined,
     backImage,
+    backCutout: backImage ? cutouts[backImage] : undefined,
     variants: (product.variants ?? []).map(variant => ({
       id: variant.id,
       title: variant.title,

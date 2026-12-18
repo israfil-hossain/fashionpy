@@ -538,7 +538,8 @@ button:disabled svg path {
   transition: opacity 0.35s ease;
 }
 
-.studio-rail__slide[data-selected="true"] .studio-rail__caption {
+.studio-rail__slide[data-selected="true"] .studio-rail__caption,
+.studio-rail__slide[data-expanded="true"] .studio-rail__caption {
   opacity: 1;
 }
 
@@ -573,11 +574,11 @@ button:disabled svg path {
 
 /* Hover/focus turn the garment to its front view — on real hover devices
    only. Touch screens emulate hover on tap and keep it sticky while
-   scrolling, which flipped garments mid-drag; there a tap opens the
-   quick view instead. Both faces are sized at their own aspect inside a
-   slot that always reserves the wider one, so the height and the slot
-   width never change, nothing is cropped, and the neighbour cannot be
-   pushed under the cursor. */
+   scrolling, which flipped garments mid-drag; there the turn is driven
+   by an intentional tap instead ([data-expanded], see the mobile block).
+   Both faces are sized at their own aspect inside a slot that always
+   reserves the wider one, so the height and the slot width never change,
+   nothing is cropped, and the neighbour cannot be pushed under the cursor. */
 @media (hover: hover) and (pointer: fine) {
   .studio-rail__slide:hover,
   .studio-rail__slide:focus-within {
@@ -656,11 +657,26 @@ button:disabled svg path {
     padding: 0 2px;
   }
 
-  /* No turn on touch layouts, whatever the pointer reports: a tap opens
-     the quick view instead. */
+  /* Touch layouts never turn on hover/focus (emulated hover flips
+     garments mid-scroll); the turn there is driven only by an
+     intentional tap, via [data-expanded] below. */
   .studio-rail__slide:hover .studio-rail__garment,
   .studio-rail__slide:focus-within .studio-rail__garment {
     transform: none;
+  }
+
+  /* Tap-to-turn, with a smoother settle than the desktop spring and no
+     sway while turned (sway + flip compounding reads as wobble). */
+  .studio-rail__garment {
+    transition: transform 0.55s cubic-bezier(0.42, 0, 0.18, 1);
+  }
+
+  .studio-rail__slide[data-expanded="true"] .studio-rail__garment {
+    transform: rotateY(180deg);
+  }
+
+  .studio-rail__slide[data-expanded="true"] .studio-rail__sway {
+    animation: none;
   }
 
   .studio-rail__caption {
@@ -738,7 +754,8 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
 
   /* No turn under reduced motion: caption only. */
   .studio-rail__slide:hover .studio-rail__garment,
-  .studio-rail__slide:focus-within .studio-rail__garment {
+  .studio-rail__slide:focus-within .studio-rail__garment,
+  .studio-rail__slide[data-expanded="true"] .studio-rail__garment {
     transform: none;
   }
 }
@@ -825,7 +842,7 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 44vh;
+  min-height: 52vh;
   padding: 72px 24px 8px;
 }
 
@@ -1020,8 +1037,9 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   }
 
   .studio-qv__media {
-    min-height: 36vh;
-    padding: 60px 16px 4px;
+    /* The garment gets most of the phone screen; details scroll below. */
+    min-height: clamp(420px, 58dvh, 580px);
+    padding: 56px 16px 8px;
   }
 
   .studio-qv__glow {

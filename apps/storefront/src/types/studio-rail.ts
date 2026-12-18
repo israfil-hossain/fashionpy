@@ -38,6 +38,8 @@ export type StudioRailItem = {
   frontCutout?: string;
   /** Second distinct image — the quick view's Back tab. */
   backImage?: string | null;
+  /** Transparent cutout of the back image, when one was generated. */
+  backCutout?: string;
   variants?: StudioRailVariant[];
   price?: string;
   originalPrice?: string;
