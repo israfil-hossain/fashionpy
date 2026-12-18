@@ -139,25 +139,32 @@ const RailItem = ({
   const backAr = box?.ar ?? measuredBackAr;
   const frontAr = frontBox?.ar ?? measuredFrontAr;
   const activeAr = showFront ? frontAr : backAr;
-  const style = {
-    '--sway-delay': `${(index % 5) * -1.7}s`,
-    '--sway-duration': `${7 + (index % 3) * 1.2}s`,
-    '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`,
-    ...(backAr ? { '--trim-ar': backAr } : {}),
-    ...(frontAr ? { '--trim-ar-front': frontAr } : {}),
-    ...(activeAr ? { '--active-ar': activeAr } : {})
-  } as React.CSSProperties;
-
-  const thumbnail = decodeURIComponent(item.thumbnail as string);
-  const front = item.frontImage ? decodeURIComponent(item.frontImage) : null;
-  // Cutouts are pre-cropped to the garment box server-side, so they render
-  // as a full-frame box at the measured aspect with no backdrop to blend.
+  // Slots are sized by the resting side view when the front view is a
+  // transparent cutout: the turned front renders full-size over the
+  // neighbours' empty space instead of reserving blank width in every
+  // slot. Without a front cutout, slot keeps reserving the wider face.
+  const maxAr = backAr && frontAr ? Math.max(backAr, frontAr) : (backAr ?? frontAr ?? null);
   const thumbnailCutout = item.thumbnailCutout
     ? decodeURIComponent(item.thumbnailCutout)
     : null;
   const frontCutout = item.frontCutout
     ? decodeURIComponent(item.frontCutout)
     : null;
+  const slotAr = frontCutout ? (backAr ?? maxAr) : maxAr;
+  const style = {
+    '--sway-delay': `${(index % 5) * -1.7}s`,
+    '--sway-duration': `${7 + (index % 3) * 1.2}s`,
+    '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`,
+    ...(backAr ? { '--trim-ar': backAr } : {}),
+    ...(frontAr ? { '--trim-ar-front': frontAr } : {}),
+    ...(activeAr ? { '--active-ar': activeAr } : {}),
+    ...(slotAr ? { '--slot-ar': slotAr } : {})
+  } as React.CSSProperties;
+
+  const thumbnail = decodeURIComponent(item.thumbnail as string);
+  const front = item.frontImage ? decodeURIComponent(item.frontImage) : null;
+  // Cutouts are pre-cropped to the garment box server-side, so they render
+  // as a full-frame box at the measured aspect with no backdrop to blend.
   const backSrc = thumbnailCutout ?? thumbnail;
   const backBox =
     thumbnailCutout && box ? { x: 0, y: 0, w: 1, h: 1, ar: box.ar } : box;
@@ -184,6 +191,7 @@ const RailItem = ({
       data-selected={selected ? 'true' : undefined}
       data-expanded={expanded ? 'true' : undefined}
       data-loaded={loaded ? 'true' : undefined}
+      data-cutout={frontCutout ? 'true' : undefined}
       style={style}
     >
       <LocalizedClientLink

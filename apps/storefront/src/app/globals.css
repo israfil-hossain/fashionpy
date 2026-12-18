@@ -361,36 +361,45 @@ button:disabled svg path {
 }
 
 .studio-rail__slide {
-  /* One height for both faces: the wider face determines it under the
+  /* One height for both faces, determined by the slot aspect under the
      slot cap, so side and front views always render at the same height
-     (no size jump mid-turn). Desktop cap never bites: height = --garment-h. */
+     (no size jump mid-turn). Desktop cap never bites: height = --garment-h.
+     --slot-ar is the resting side aspect for cutout products (front
+     renders full-size over neighbours when turned); without it the slot
+     reserves the wider face, as before. */
   --face-h: min(
     var(--garment-h),
     calc(
-      (var(--slot-max-w) - 4px) /
-        max(
-          var(--trim-ar, var(--trim-ar-default)),
-          var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
+      (var(--slot-max-w) - 2px) /
+        var(
+          --slot-ar,
+          max(
+            var(--trim-ar, var(--trim-ar-default)),
+            var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
+          )
         )
     )
   );
-  /* Reserve room for the wider of the hanging and front views, so turning
-     a garment to its front never resizes the slot (no shake, no shift) and
-     both faces keep their own aspect at the shared height. Late-measured
-     fallback aspects transition instead of snapping on first load. */
+  /* Reserve room for the resting view, so turning a garment to its front
+     never resizes the slot (no shake, no shift) and both faces keep their
+     own aspect at the shared height. Late-measured fallback aspects
+     transition instead of snapping on first load. */
   flex: 0 0 min(
     calc(
-      var(--garment-h) *
-        max(
-          var(--trim-ar, var(--trim-ar-default)),
-          var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
-        ) + 4px
+      var(--face-h) *
+        var(
+          --slot-ar,
+          max(
+            var(--trim-ar, var(--trim-ar-default)),
+            var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
+          )
+        ) + 2px
     ),
     var(--slot-max-w)
   );
   min-width: 0;
   height: var(--slide-h);
-  padding: 0 2px;
+  padding: 0 1px;
   transition: flex-basis 0.5s ease;
 }
 
@@ -497,6 +506,9 @@ button:disabled svg path {
    currently on the visible surface (mobile turn swaps it at edge-on). */
 .studio-rail__trim {
   position: relative;
+  /* Never shrunk by the face's flex layout: a wider front trim must be
+     allowed to overflow the slot (cutout slides) at its true width. */
+  flex: none;
   width: calc(
     var(--face-h) * var(--active-ar, var(--trim-ar, var(--trim-ar-default)))
   );
@@ -793,6 +805,18 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   .studio-rail__slide[data-expanded="true"] .studio-rail__garment {
     transform: none;
   }
+}
+
+/* Cutout products size their slot by the resting side view; the turned
+   front is wider and paints full-size over its neighbours (transparent
+   backdrop, turned slide on top) instead of being clipped to the slot. */
+.studio-rail__slide[data-cutout="true"] .studio-rail__face {
+  overflow: visible;
+}
+
+.studio-rail__slide[data-expanded="true"] {
+  position: relative;
+  z-index: 2;
 }
 
 /* Studio rail — front face, pre-rotated so the garment's 180° turn on

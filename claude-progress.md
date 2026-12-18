@@ -4,6 +4,29 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail side-sized slots (more items, same size) (2026-12-18)
+
+Owner: height now perfect; wants more items per screen (mobile 3–5,
+desktop ≥9) without changing product height/width, less blank space.
+Root cause of blank space: slot reserved max(side,front) aspect while
+resting view is the narrow side. Decisions (asked): front may overlap
+neighbours when turned; no mobile count cap.
+
+Fix: --slot-ar per slide = side aspect when a front cutout exists
+(else wider-face reserve as before); --face-h and flex-basis derive
+from it; data-cutout slides get face overflow:visible + expanded
+z-index so the turned front paints full-size over empty neighbour
+space; trim flex:none (flex was shrinking wider front trims back to
+slot width — measured 301→244px before fix); gap 2px (padding 1px,
+basis +2px). Evidence: build passes, tsc 0 touched; Playwright built
+:3100 — hoodie slot 277px @1440 (--slot-ar 0.7333), front trim 339px
+overflowing slot at unchanged 377px height; mobile hoodie slot 248,
+turned trim 302px at 335px height both views; screenshots
+`/tmp/rail-slot-{desktop,mobile}.png`. Local demo counts stay low
+(wide stock photos, side ar 1.1–1.4) — prod counts depend on the
+backfill aspect table (owner: report → backfill → re-report), then
+dedicated slimmer side images for wide-side products.
+
 ## Session — Studio rail full mobile height + top-center profile menu (2026-12-18)
 
 Prod read-only check (root .env DB): 41 rail products, 11 boxed (all
