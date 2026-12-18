@@ -4,6 +4,27 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail coverage report (2026-12-18)
+
+Owner asked why Borka & Abaya shows ~9 items on large screens vs ~4 for
+other tabs. Answer (no code change to sizing): uniform height × per-garment
+aspect slot width — slim abayas (ar ≈0.4) fit ~9 at 1920px; Men/Women/Baby
+mostly render wide gallery fallbacks (ar 0.9–2.0) so only 2–4 fit. Owner
+chose: keep natural counts, and plan dedicated portrait rail images for the
+other categories.
+
+Built `lib/studio-rail-coverage.ts` (face resolution mirroring the
+storefront, product classification dedicated/partial/gallery-fallback,
+tab resolution via flagged ancestors) + `scripts/report-studio-rail-coverage.ts`
+(`bunx medusa exec`, read-only; writes `studio-rail-coverage.csv` worklist).
+Evidence: 26/26 lib tests (bun test, 9 new); api tsc clean in touched
+files; local run — baby 12 fallback, men 13 (1 dedicated), women 12
+(1 partial); fallback aspects measured 1.8–2.1 vs dedicated hoodie
+0.73/0.90, confirming the diagnosis. Next content step: generate dedicated
+side/front/back portrait images per the worklist (existing dashboard
+prompts), assign in Studio Rail section, save (subscriber auto-boxes +
+cutouts). Not committed.
+
 ## Session — Studio rail: transparent cutouts + bigger garments (2026-12-18)
 
 Owner report: mobile products show their photo background; every product
