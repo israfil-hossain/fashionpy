@@ -4,6 +4,32 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail mobile: no flip, 3-up slots (2026-12-18)
+
+Owner mobile reports: photo backgrounds still visible, tap flip
+90°→180° called a mistake, only 1 item per phone screen. Decisions
+(asked): no flip on mobile; cap slot width (≥3 visible); bg fix =
+prod backfill now + dedicated-image program for busy-background
+fallbacks (CSS cannot key non-white photos).
+
+Changes: hover/focus flip + caption rules gated to
+`@media (hover:hover) and (pointer:fine)` with an explicit
+`max-width:767px` no-turn guard; mobile tap opens quick view directly
+(moved/long-press guard kept); expand state/plumbing and
+`data-expanded` removed end-to-end. `--slot-max-w` caps slide
+flex-basis (32vw mobile, unlimited elsewhere); trim frames and the
+garment container scale proportionally (`min(H, slot/maxface)`) so
+wide garments shrink contained — never cropped/distorted — and the
+floor shadow follows. Evidence: storefront build passes, root lint
+clean, tsc 0 errors in touched files; Playwright built :3100 —
+@360/@390 visible=4 (3+peek), maxSlideW = cap exactly, trim aspects
+preserved (112×152, 111×54…), tap → quick view with identity
+transform, drag → no flip, desktop hover still rotateY(180);
+screenshots `/tmp/rail-mobile3-390-men.png`. Women tab shows one
+product whose own photo has a baked checkerboard (data, needs
+regeneration via the coverage worklist). Production rollout:
+coverage report → backfill exec → re-report.
+
 ## Session — Studio rail coverage report (2026-12-18)
 
 Owner asked why Borka & Abaya shows ~9 items on large screens vs ~4 for
