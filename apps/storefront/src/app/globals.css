@@ -471,10 +471,11 @@ button:disabled svg path {
 }
 
 /* Cutouts carry real alpha: no blend or brightness lift — the rail shows
-   straight through them. */
+   straight through them. A soft drop shadow following the alpha silhouette
+   keeps white garments readable on the white rail. */
 .studio-rail__image--cutout {
   mix-blend-mode: normal;
-  filter: none;
+  filter: drop-shadow(0 5px 12px rgba(35, 28, 18, 0.22));
 }
 
 /* A garment face. The trimmed photo fills it exactly. Overflow stays
@@ -604,6 +605,13 @@ button:disabled svg path {
     transform: scale(1);
   }
 
+  /* The side view fades out as the front fades in, so no ghost of the
+     first image shows through the front view's transparent areas. */
+  .studio-rail__slide:hover .studio-rail__face--back,
+  .studio-rail__slide:focus-within .studio-rail__face--back {
+    opacity: 0;
+  }
+
   /* Neighbour shift uses the independent `translate` property: Embla
      owns each slide's inline `transform`, which would override ours. */
   .studio-rail__slide:hover ~ .studio-rail__slide,
@@ -698,6 +706,10 @@ button:disabled svg path {
   .studio-rail__slide[data-expanded="true"] .studio-rail__face--front {
     opacity: 1;
     transform: scale(1);
+  }
+
+  .studio-rail__slide[data-expanded="true"] .studio-rail__face--back {
+    opacity: 0;
   }
 
   .studio-rail__slide[data-expanded="true"] ~ .studio-rail__slide {
@@ -798,6 +810,7 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   .studio-rail__tilt,
   .studio-rail__slide,
   .studio-rail__garment,
+  .studio-rail__face--back,
   .studio-rail__face--front {
     transition: none;
   }
@@ -820,7 +833,13 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
 
 /* Studio rail — front face, crossfaded over the side view in the same
    box at the same height, so the garment appears to settle front-facing
-   with no image swap, size jump, or 3D ghosting. */
+   with no image swap, size jump, or 3D ghosting. The back face fades out
+   in step (see hover/expanded rules) so no ghost of the side view shows
+   through the front view's transparent areas. */
+.studio-rail__face--back {
+  transition: opacity 0.45s ease;
+}
+
 .studio-rail__face--front {
   opacity: 0;
   transform: scale(0.985);

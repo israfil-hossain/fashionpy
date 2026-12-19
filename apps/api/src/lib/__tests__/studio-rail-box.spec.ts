@@ -205,6 +205,24 @@ describe("buildCutoutFromBuffer", () => {
     expect(await alphaAt(cutout!.buffer, 100, 150)).toBe(255);
   });
 
+  it("keeps a near-white garment body opaque", async () => {
+    // Garment #e8e8e8 on #ffffff (diff 23): detected by the box scan
+    // (tolerance 16) and above the cutout tolerance (16), so the flood
+    // fill stops at the garment boundary and the interior stays opaque.
+    const garment = await solid(200, 300, "#e8e8e8");
+    const buffer = await sharp({
+      create: { width: 400, height: 400, channels: 3, background: "#ffffff" },
+    })
+      .composite([{ input: garment, left: 100, top: 50 }])
+      .png()
+      .toBuffer();
+
+    const cutout = await buildCutoutFromBuffer(buffer);
+
+    expect(cutout).not.toBeNull();
+    expect(await alphaAt(cutout!.buffer, 100, 150)).toBe(255);
+  });
+
   it("returns null when the border is not a solid backdrop", async () => {
     const right = await solid(200, 400, "#000000");
     const garment = await solid(100, 200, "#c0392b");

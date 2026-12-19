@@ -4,6 +4,23 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — White garments readable + no hover ghost (2026-12-18)
+
+Owner screenshots: white products vanish on white rail (feathered
+cutout edges eaten, no silhouette contrast) and the side view ghosts
+behind the hovered front view.
+Fixes: back face now fades out in step with front fade-in (hover +
+mobile expanded; reduced-motion transitions off); cutout images get
+a soft alpha drop-shadow for silhouette definition; API cutout
+keying gentler (tolerance 36→16, feather 72→40) so near-white garment
+boundaries block the flood fill (diff-23 test added). Prod cutouts
+regenerated with new keying (strip + backfill): 40/40 active flagged
+products boxed+cutouted, sample cutout verified live WebP 206.
+Evidence: API tests 27/27; storefront build passes, tsc 0 touched;
+Playwright built :3100 — rest back=1/front=0 + drop-shadow filter,
+hover/tap back=0/front=1, heights unchanged. Owner re-check on
+iPhone for white-product readability after deploy.
+
 ## Session — Prod backfill run + dynamic neighbour shift (2026-12-18)
 
 Phase 1 DONE by agent against prod (root .env DATABASE_URL, same
