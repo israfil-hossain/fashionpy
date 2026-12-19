@@ -14,14 +14,18 @@ import { StudioRailQuickView, prefetchStudioRailOffers } from './StudioRailQuick
 const RAIL_SIZES = '(min-width: 1024px) 26vw, (min-width: 768px) 36vw, 50vw';
 
 /** Neighbour glide amount for a turned garment: half of how far its front
- *  view overflows its slot, capped — direct DOM write, no re-render. */
+ *  view overflows its slot, floored so the focused product always gains
+ *  visible space and capped so wide fronts stay contained. Direct DOM
+ *  write on the track, no re-render. */
 const applyNeighbourShift = (slide: HTMLElement | null) => {
   const track = slide?.parentElement;
   if (!slide || !track) return;
   const frontTrim = slide.querySelector<HTMLElement>('.studio-rail__face--front .studio-rail__trim');
-  const cap = window.matchMedia('(max-width: 767px)').matches ? 40 : 64;
+  const mobile = window.matchMedia('(max-width: 767px)').matches;
+  const cap = mobile ? 40 : 64;
+  const floor = mobile ? 18 : 32;
   const delta = frontTrim ? Math.max(0, frontTrim.offsetWidth - slide.clientWidth) : 0;
-  track.style.setProperty('--neighbour-shift', `${Math.min(delta / 2, cap)}px`);
+  track.style.setProperty('--neighbour-shift', `${Math.min(Math.max(delta / 2, floor), cap)}px`);
 };
 
 const clearNeighbourShift = (slide: HTMLElement | null) => {
