@@ -243,9 +243,12 @@ button:disabled svg path {
      scales with the viewport so products stay readable on large screens
      and touchable on phones; fewer items fit per row as a result. */
   --garment-h: clamp(360px, 26vw, 440px);
-  /* Widest allowed slot width. Mobile caps this at 31vw so at least
-     three slots always fit on screen; desktop/tablet are uncapped. */
-  --slot-max-w: 100000px;
+  /* Slot-width clamp targets per breakpoint (see media blocks below):
+     desktop 8–10 visible, laptop 7–8, tablet 5–6, mobile 3–4. */
+  --slot-min-w: 10vw;
+  --slot-max-w: 12.5vw;
+  /* How far immediate neighbours glide away when a garment turns. */
+  --neighbour-shift: min(110px, 7vw);
   --slide-h: calc(var(--garment-h) + 66px);
   --trim-ar-default: 0.4;
   --rail-tilt: 0deg;
@@ -376,7 +379,8 @@ button:disabled svg path {
      never resizes the slot (no shake, no shift) and both faces keep their
      own aspect at the shared height. Late-measured fallback aspects
      transition instead of snapping on first load. */
-  flex: 0 0 min(
+  flex: 0 0 clamp(
+    var(--slot-min-w),
     calc(
       var(--face-h) *
         var(--slot-ar, var(--trim-ar, var(--trim-ar-default))) + 2px
@@ -386,7 +390,9 @@ button:disabled svg path {
   min-width: 0;
   height: var(--slide-h);
   padding: 0 1px;
-  transition: flex-basis 0.5s ease;
+  transition:
+    flex-basis 0.5s ease,
+    translate 0.45s ease;
 }
 
 .studio-rail__link {
@@ -424,10 +430,6 @@ button:disabled svg path {
      floor shadow follows the garment under the mobile slot cap too. */
   height: var(--face-h);
   margin: 0;
-  transform-style: preserve-3d;
-  transform: rotateY(0deg);
-  transition: transform 0.65s cubic-bezier(0.3, 1.25, 0.4, 1);
-  will-change: transform;
 }
 
 .studio-rail__image {
@@ -489,9 +491,9 @@ button:disabled svg path {
 }
 
 /* Measured garment box: each face gets a frame at its own aspect and the
-   shared face height, centred in the slot — uncropped, undistorted, and
-   with no spill into a neighbour. --active-ar is the aspect of the face
-   currently on the visible surface (mobile turn swaps it at edge-on). */
+   shared face height, centred in the slot — uncropped, undistorted. The
+   trim itself still clips its photo; on cutout-friendly slides the frame
+   may overflow the slot (turned front view) — see .studio-rail__face. */
 .studio-rail__trim {
   position: relative;
   /* Never shrunk by the face's flex layout: a wider front trim must be
@@ -582,13 +584,12 @@ button:disabled svg path {
   margin-top: 2px;
 }
 
-/* Hover/focus turn the garment to its front view — on real hover devices
-   only. Touch screens emulate hover on tap and keep it sticky while
-   scrolling, which flipped garments mid-drag; there the turn is driven
-   by an intentional tap instead ([data-expanded], see the mobile block).
-   Both faces are sized at their own aspect inside a slot that always
-   reserves the wider one, so the height and the slot width never change,
-   nothing is cropped, and the neighbour cannot be pushed under the cursor. */
+/* Hover/focus (desktop) and tap (mobile) crossfade the garment from its
+   side view to its front view in place — both faces share one box and
+   height, so there is no size jump; neighbours glide sideways (transform
+   only, layout slots unchanged) to make room for the wider front view.
+   Hover rules apply on real hover devices only: touch screens emulate
+   hover on tap and keep it sticky while scrolling. */
 @media (hover: hover) and (pointer: fine) {
   .studio-rail__slide:hover,
   .studio-rail__slide:focus-within {
@@ -596,9 +597,22 @@ button:disabled svg path {
     z-index: 2;
   }
 
-  .studio-rail__slide:hover .studio-rail__garment,
-  .studio-rail__slide:focus-within .studio-rail__garment {
-    transform: rotateY(180deg);
+  .studio-rail__slide:hover .studio-rail__face--front,
+  .studio-rail__slide:focus-within .studio-rail__face--front {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Neighbour shift uses the independent `translate` property: Embla
+     owns each slide's inline `transform`, which would override ours. */
+  .studio-rail__slide:hover ~ .studio-rail__slide,
+  .studio-rail__slide:focus-within ~ .studio-rail__slide {
+    translate: var(--neighbour-shift) 0;
+  }
+
+  .studio-rail__slide:has(+ .studio-rail__slide:hover),
+  .studio-rail__slide:has(+ .studio-rail__slide:focus-within) {
+    translate: calc(var(--neighbour-shift) * -1) 0;
   }
 }
 
@@ -641,6 +655,8 @@ button:disabled svg path {
 @media (max-width: 1023px) {
   .studio-rail {
     --garment-h: clamp(320px, 44vw, 360px);
+    --slot-min-w: 16vw;
+    --slot-max-w: 20vw;
   }
 }
 
@@ -650,10 +666,12 @@ button:disabled svg path {
     --track-pad: 18px;
     --rail-sag: 18px;
     --garment-h: clamp(300px, 86vw, 350px);
-    /* Hard cap: at least three slots on screen at any side aspect.
-       Typical garments keep the full shared height via --face-h; only
-       wide-side products scale down proportionally. */
+    /* Slot clamp: 3–4 on screen at any side aspect. Typical garments
+       keep the full shared height via --face-h; only wide-side
+       products scale down proportionally. */
+    --slot-min-w: 24vw;
     --slot-max-w: 31vw;
+    --neighbour-shift: min(70px, 18vw);
     padding: 16px 0 12px;
   }
 
@@ -668,30 +686,26 @@ button:disabled svg path {
     padding: 0 2px;
   }
 
-  /* Touch layouts never turn on hover/focus (emulated hover flips
-     garments mid-scroll); the turn there is a single-surface tap turn
-     (see below), never the two-face 3D flip iOS Safari ghosts. */
-  .studio-rail__slide:hover .studio-rail__garment,
-  .studio-rail__slide:focus-within .studio-rail__garment {
-    transform: none;
+  /* Touch layouts never crossfade on hover/focus (emulated hover sticks
+     while scrolling); the front view there is driven only by an
+     intentional tap ([data-expanded] below). */
+  .studio-rail__slide:hover .studio-rail__face--front,
+  .studio-rail__slide:focus-within .studio-rail__face--front {
+    opacity: 0;
+    transform: scale(0.985);
   }
 
-  .studio-rail__face--front {
-    display: none;
+  .studio-rail__slide[data-expanded="true"] .studio-rail__face--front {
+    opacity: 1;
+    transform: scale(1);
   }
 
-  /* One surface turns to edge-on, swaps image, turns back. The swap
-     happens at the invisible edge-on frame (phase 1 → 2 at 240ms). */
-  .studio-rail__garment {
-    transition: transform 0.24s ease-in;
+  .studio-rail__slide[data-expanded="true"] ~ .studio-rail__slide {
+    translate: var(--neighbour-shift) 0;
   }
 
-  .studio-rail__garment[data-turn="1"] {
-    transform: rotateY(90deg);
-  }
-
-  .studio-rail__garment[data-turn="2"] {
-    transition-timing-function: ease-out;
+  .studio-rail__slide:has(+ .studio-rail__slide[data-expanded="true"]) {
+    translate: calc(var(--neighbour-shift) * -1) 0;
   }
 
   /* While a garment is turned it stays still. */
@@ -783,15 +797,19 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
 
   .studio-rail__tilt,
   .studio-rail__slide,
-  .studio-rail__garment {
+  .studio-rail__garment,
+  .studio-rail__face--front {
     transition: none;
   }
 
-  /* No turn under reduced motion: caption only. */
-  .studio-rail__slide:hover .studio-rail__garment,
-  .studio-rail__slide:focus-within .studio-rail__garment,
-  .studio-rail__slide[data-expanded="true"] .studio-rail__garment {
-    transform: none;
+  /* No neighbour shift under reduced motion: crossfade in place only. */
+  .studio-rail__slide:hover ~ .studio-rail__slide,
+  .studio-rail__slide:focus-within ~ .studio-rail__slide,
+  .studio-rail__slide[data-expanded="true"] ~ .studio-rail__slide,
+  .studio-rail__slide:has(+ .studio-rail__slide:hover),
+  .studio-rail__slide:has(+ .studio-rail__slide:focus-within),
+  .studio-rail__slide:has(+ .studio-rail__slide[data-expanded="true"]) {
+    translate: none;
   }
 }
 
@@ -800,10 +818,16 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   z-index: 2;
 }
 
-/* Studio rail — front face, pre-rotated so the garment's 180° turn on
-   hover/focus brings it upright and face-on. */
+/* Studio rail — front face, crossfaded over the side view in the same
+   box at the same height, so the garment appears to settle front-facing
+   with no image swap, size jump, or 3D ghosting. */
 .studio-rail__face--front {
-  transform: rotateY(180deg);
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease;
+  pointer-events: none;
 }
 
 /* Studio rail — product quick view */

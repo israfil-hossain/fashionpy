@@ -110,35 +110,11 @@ const RailItem = ({
   const [measuredBackAr, setMeasuredBackAr] = useState<number | null>(null);
   const [measuredFrontAr, setMeasuredFrontAr] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
-  // Mobile turn is single-surface: rotate to edge-on, swap the face's
-  // image, rotate back. Phase 1 = turning away, 2 = returning.
-  const [turnPhase, setTurnPhase] = useState<0 | 1 | 2>(0);
-  const [showFront, setShowFront] = useState(false);
-  const showFrontRef = useRef(false);
-
-  useEffect(() => {
-    if (!window.matchMedia('(max-width: 767px)').matches) return;
-    if (expanded === showFrontRef.current) return;
-
-    const swap = () => {
-      showFrontRef.current = !showFrontRef.current;
-      setShowFront(showFrontRef.current);
-      setTurnPhase(2);
-    };
-    setTurnPhase(1);
-    const swapTimer = window.setTimeout(swap, 240);
-    const doneTimer = window.setTimeout(() => setTurnPhase(0), 480);
-    return () => {
-      window.clearTimeout(swapTimer);
-      window.clearTimeout(doneTimer);
-    };
-  }, [expanded]);
 
   const box = item.thumbnailBox;
   const frontBox = item.frontBox;
   const backAr = box?.ar ?? measuredBackAr;
   const frontAr = frontBox?.ar ?? measuredFrontAr;
-  const activeAr = showFront ? frontAr : backAr;
   const thumbnailCutout = item.thumbnailCutout
     ? decodeURIComponent(item.thumbnailCutout)
     : null;
@@ -156,7 +132,6 @@ const RailItem = ({
     '--sway-rest': `${index % 2 === 0 ? '-0.4deg' : '0.3deg'}`,
     ...(backAr ? { '--trim-ar': backAr } : {}),
     ...(frontAr ? { '--trim-ar-front': frontAr } : {}),
-    ...(activeAr ? { '--active-ar': activeAr } : {}),
     ...(slotAr ? { '--slot-ar': slotAr } : {})
   } as React.CSSProperties;
 
@@ -170,19 +145,6 @@ const RailItem = ({
   const frontSrc = front ? (frontCutout ?? front) : null;
   const frontRenderBox =
     frontCutout && frontBox ? { x: 0, y: 0, w: 1, h: 1, ar: frontBox.ar } : frontBox;
-  // The one visible surface: side view normally, front view after a
-  // mobile turn (desktop always renders both faces for the hover flip).
-  const showingFront = showFront && !!front;
-  const activeSrc = showingFront ? (frontSrc as string) : backSrc;
-  const activeBox = showingFront ? frontRenderBox : backBox;
-  const activeCutout = showingFront ? !!frontCutout : !!thumbnailCutout;
-  const activeOnAspect = showingFront
-    ? frontBox
-      ? undefined
-      : setMeasuredFrontAr
-    : box
-      ? undefined
-      : setMeasuredBackAr;
 
   return (
     <li
@@ -243,18 +205,15 @@ const RailItem = ({
       >
         <div className="studio-rail__tilt">
           <div className="studio-rail__sway">
-            <div
-              className="studio-rail__garment"
-              data-turn={turnPhase}
-            >
+            <div className="studio-rail__garment">
               <span className="studio-rail__face studio-rail__face--back">
                 <FaceImage
-                  src={activeSrc}
+                  src={backSrc}
                   alt={item.title}
-                  box={activeBox}
+                  box={backBox}
                   priority={index < 6}
-                  cutout={activeCutout}
-                  onAspect={activeOnAspect}
+                  cutout={!!thumbnailCutout}
+                  onAspect={box ? undefined : setMeasuredBackAr}
                   onLoad={() => setLoaded(true)}
                 />
               </span>
@@ -267,6 +226,7 @@ const RailItem = ({
                     src={frontSrc as string}
                     alt={item.title}
                     box={frontRenderBox}
+                    priority={index < 6}
                     cutout={!!frontCutout}
                     onAspect={frontBox ? undefined : setMeasuredFrontAr}
                   />

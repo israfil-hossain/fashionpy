@@ -4,6 +4,30 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail spec pass: crossfade + neighbour shift + slot targets (2026-12-18)
+
+Owner supplied a full fix/optimize spec (supersedes flip/overlap
+decisions): transparent bgs, bigger mobile, hover must expand space
+by moving neighbours (no overlap paint), seamless side→front with no
+3D unless clean, visibility mobile 3–4 / laptop 7–8 / desktop 8–10.
+
+Implemented: per-breakpoint slot clamps (mobile 24–31vw, tablet
+16–20vw, laptop 12–14.5vw, desktop 10–12.5vw) on the side-aspect
+basis; crossfade faces (front opacity/scale .45s, both faces always
+mounted, front priority first screen; desktop 3D flip and mobile
+edge-swap state machine removed; preserve-3d gone); neighbour shift
+via independent `translate` property (Embla owns inline `transform`
+per slide — first attempt with transform silently no-opped, diagnosed
+from computed styles) — following siblings +shift, immediate
+predecessor `​:has(+hovered)` −shift, mobile expanded parity;
+reduced-motion disables shift + transitions. Evidence: build passes,
+tsc 0 touched; Playwright built :3100 — counts 4@390 / 6@768 / 8@1366
+/ 8@1920 (local wide-stock data), desktop hover prev −110 next +110
+overlap 0, mobile tap front opacity 1 + following +70, reduced-motion
+no shift; screenshots `/tmp/rail-crossfade-{desktop,mobile}.png`.
+Transparency acceptance still gated on owner prod backfill
+(report→backfill→re-report) + fresh iPhone screenshots.
+
 ## Session — Studio rail guaranteed 3-up on mobile (2026-12-18)
 
 Owner still saw 1 item/phone: prod has 0 cutouts, so the cutout-gated
