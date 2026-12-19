@@ -81,13 +81,13 @@ const ListingFacets = async ({
   showCategories?: boolean
   activeCategoryHandle?: string
 }) => {
-  const facets = await getSearchFacets()
+  const facetsPromise = getSearchFacets()
 
   if (!showCategories) {
-    return <ProductSearchSidebar facets={facets} />
+    return <ProductSearchSidebar facets={await facetsPromise} />
   }
 
-  const tree = await listCategoryTree()
+  const [facets, tree] = await Promise.all([facetsPromise, listCategoryTree()])
   const activeTrail = activeCategoryHandle
     ? findCategoryTrail(activeCategoryHandle, tree)
     : []

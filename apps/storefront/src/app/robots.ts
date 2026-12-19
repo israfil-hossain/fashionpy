@@ -16,6 +16,11 @@ const PRIVATE_SUFFIXES = [
 ];
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
+  if (!process.env.NEXT_PUBLIC_BASE_URL && process.env.NODE_ENV === 'production') {
+    console.warn(
+      '[robots] NEXT_PUBLIC_BASE_URL is not set in production; robots.txt will not reference the sitemap. Set it to the public origin.'
+    );
+  }
   const base = (process.env.NEXT_PUBLIC_BASE_URL || '').replace(/\/$/, '');
 
   let locales: string[] = [];
