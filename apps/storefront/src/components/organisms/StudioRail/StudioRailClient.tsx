@@ -13,6 +13,21 @@ import { StudioRailQuickView, prefetchStudioRailOffers } from './StudioRailQuick
 
 const RAIL_SIZES = '(min-width: 1024px) 26vw, (min-width: 768px) 36vw, 50vw';
 
+/** Neighbour glide amount for a turned garment: half of how far its front
+ *  view overflows its slot, capped — direct DOM write, no re-render. */
+const applyNeighbourShift = (slide: HTMLElement | null) => {
+  const track = slide?.parentElement;
+  if (!slide || !track) return;
+  const frontTrim = slide.querySelector<HTMLElement>('.studio-rail__face--front .studio-rail__trim');
+  const cap = window.matchMedia('(max-width: 767px)').matches ? 40 : 64;
+  const delta = frontTrim ? Math.max(0, frontTrim.offsetWidth - slide.clientWidth) : 0;
+  track.style.setProperty('--neighbour-shift', `${Math.min(delta / 2, cap)}px`);
+};
+
+const clearNeighbourShift = (slide: HTMLElement | null) => {
+  slide?.parentElement?.style.removeProperty('--neighbour-shift');
+};
+
 const FaceImage = ({
   src,
   alt,
@@ -107,6 +122,7 @@ const RailItem = ({
   onToggleExpand: (index: number) => void;
 }) => {
   const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const slideRef = useRef<HTMLLIElement | null>(null);
   const [measuredBackAr, setMeasuredBackAr] = useState<number | null>(null);
   const [measuredFrontAr, setMeasuredFrontAr] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -146,8 +162,19 @@ const RailItem = ({
   const frontRenderBox =
     frontCutout && frontBox ? { x: 0, y: 0, w: 1, h: 1, ar: frontBox.ar } : frontBox;
 
+  // Mobile tap-turn needs the same measured neighbour glide as hover.
+  useEffect(() => {
+    if (!expanded) return;
+    const raf = window.requestAnimationFrame(() => applyNeighbourShift(slideRef.current));
+    return () => {
+      window.cancelAnimationFrame(raf);
+      clearNeighbourShift(slideRef.current);
+    };
+  }, [expanded]);
+
   return (
     <li
+      ref={slideRef}
       className="studio-rail__slide"
       data-selected={selected ? 'true' : undefined}
       data-expanded={expanded ? 'true' : undefined}
@@ -159,8 +186,22 @@ const RailItem = ({
         draggable={false}
         className="studio-rail__link"
         aria-label={`View ${item.title}`}
-        onMouseEnter={() => {
+        onMouseEnter={event => {
+          applyNeighbourShift(event.currentTarget.closest('.studio-rail__slide'));
           void prefetchStudioRailOffers(item.id, locale);
+        }}
+        onMouseOver={event => {
+          // Embla settling can move a slide out from under a stationary
+          // cursor (mouseleave clears the shift) and back under it without
+          // a fresh mouseenter; :hover still applies. Re-apply on genuine
+          // entries only (ignore crossings between the link's children).
+          if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget as Node)) {
+            return;
+          }
+          applyNeighbourShift(event.currentTarget.closest('.studio-rail__slide'));
+        }}
+        onMouseLeave={event => {
+          clearNeighbourShift(event.currentTarget.closest('.studio-rail__slide'));
         }}
         onFocus={() => {
           void prefetchStudioRailOffers(item.id, locale);

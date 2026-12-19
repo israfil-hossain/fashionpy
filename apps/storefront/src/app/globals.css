@@ -247,8 +247,9 @@ button:disabled svg path {
      desktop 8–10 visible, laptop 7–8, tablet 5–6, mobile 3–4. */
   --slot-min-w: 10vw;
   --slot-max-w: 12.5vw;
-  /* How far immediate neighbours glide away when a garment turns. */
-  --neighbour-shift: min(110px, 7vw);
+  /* Neighbour glide fallback (keyboard focus); hover/tap set the exact
+     measured value inline on the track (see StudioRailClient). */
+  --neighbour-shift: min(48px, 3vw);
   --slide-h: calc(var(--garment-h) + 66px);
   --trim-ar-default: 0.4;
   --rail-tilt: 0deg;
@@ -671,7 +672,6 @@ button:disabled svg path {
        products scale down proportionally. */
     --slot-min-w: 24vw;
     --slot-max-w: 31vw;
-    --neighbour-shift: min(70px, 18vw);
     padding: 16px 0 12px;
   }
 

@@ -4,6 +4,29 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Prod backfill run + dynamic neighbour shift (2026-12-18)
+
+Phase 1 DONE by agent against prod (root .env DATABASE_URL, same
+S3 bucket verified): report → backfill → report + SELECT verify.
+Before: 41 flagged, 11 boxed, 0 cutouts (Men/Women/Women fallback).
+After: 37 active products all boxed + cutouted (174 cutouts built,
+37 updated); the 4 remaining flagged rows are soft-deleted products
+(correctly skipped by Medusa query). Men/Dedicated side aspects
+0.23–0.32 (hoodie front 0.75) — slim like Borka (0.18–0.34), so prod
+garments now render full-height in every tab.
+Phase 2 code: neighbour shift measured per garment (front-trim
+overflow ÷ 2, capped 64px desktop / 40px mobile) written to track
+--neighbour-shift on hover/tap-expand; CSS fallback min(48px,3vw)
+for keyboard focus; cleared on leave. Direct DOM write, no renders.
+Evidence: build passes, tsc 0 touched; Playwright built :3100 —
+desktop shifts 26px (δ52), 53px (δ106), 64px cap (δ267), clears on
+leave; mobile tap shift 12.5px, heights 164→162, tap2 QV; screenshots
+`/tmp/rail-shift-{desktop,mobile}.png`. (One test anomaly traced to
+hovering slide-centre below the garment link on short wide-aspect
+demo slides — handler verified correct when hovering garment.)
+Owner next: fresh iPhone/desktop screenshots; any wide-side product
+(sides >0.35 in report) needs slimmer dedicated side image.
+
 ## Session — Studio rail spec pass: crossfade + neighbour shift + slot targets (2026-12-18)
 
 Owner supplied a full fix/optimize spec (supersedes flip/overlap
