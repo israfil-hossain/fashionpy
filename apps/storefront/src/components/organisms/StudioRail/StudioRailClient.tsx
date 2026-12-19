@@ -11,7 +11,7 @@ import type { StudioRailBox, StudioRailGroup, StudioRailItem } from '@/types/stu
 
 import { StudioRailQuickView, prefetchStudioRailOffers } from './StudioRailQuickView';
 
-const RAIL_SIZES = '(min-width: 1024px) 26vw, (min-width: 768px) 36vw, 55vw';
+const RAIL_SIZES = '(min-width: 1024px) 26vw, (min-width: 768px) 36vw, 50vw';
 
 const FaceImage = ({
   src,
@@ -139,18 +139,17 @@ const RailItem = ({
   const backAr = box?.ar ?? measuredBackAr;
   const frontAr = frontBox?.ar ?? measuredFrontAr;
   const activeAr = showFront ? frontAr : backAr;
-  // Slots are sized by the resting side view when the front view is a
-  // transparent cutout: the turned front renders full-size over the
-  // neighbours' empty space instead of reserving blank width in every
-  // slot. Without a front cutout, slot keeps reserving the wider face.
-  const maxAr = backAr && frontAr ? Math.max(backAr, frontAr) : (backAr ?? frontAr ?? null);
   const thumbnailCutout = item.thumbnailCutout
     ? decodeURIComponent(item.thumbnailCutout)
     : null;
   const frontCutout = item.frontCutout
     ? decodeURIComponent(item.frontCutout)
     : null;
-  const slotAr = frontCutout ? (backAr ?? maxAr) : maxAr;
+  // Slots (and the shared face height) are sized by the resting side
+  // view for every product, cutout or fallback — the turned front
+  // renders over the neighbours' empty space instead of every slot
+  // reserving blank width for the wider front view.
+  const slotAr = backAr ?? null;
   const style = {
     '--sway-delay': `${(index % 5) * -1.7}s`,
     '--sway-duration': `${7 + (index % 3) * 1.2}s`,
@@ -191,7 +190,6 @@ const RailItem = ({
       data-selected={selected ? 'true' : undefined}
       data-expanded={expanded ? 'true' : undefined}
       data-loaded={loaded ? 'true' : undefined}
-      data-cutout={frontCutout ? 'true' : undefined}
       style={style}
     >
       <LocalizedClientLink

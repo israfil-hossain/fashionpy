@@ -4,6 +4,26 @@ This is the session log and current-state tracker. Keep it short: prune old
 session detail aggressively. The per-spec source of truth lives in
 `docs/specs/SPEC-*.md` (status + Evidence) — this file is just the running log.
 
+## Session — Studio rail guaranteed 3-up on mobile (2026-12-18)
+
+Owner still saw 1 item/phone: prod has 0 cutouts, so the cutout-gated
+side slots never activated there. Decisions (asked): guarantee for
+all products, no data gate; owner runs prod backfill via Dokploy.
+
+Code: --slot-ar is now always the resting side aspect (boxed or
+measured) and drives --face-h + flex-basis for every product; mobile
+cap hard-set to 31vw (≥3 slots by construction, third peeking);
+faces overflow:visible unconditionally (trim still clips its photo);
+data-cutout gate removed; RAIL_SIZES mobile 50vw. Heights follow side
+aspect under the cap (prod dedicated sides ~0.35 → full 335px; local
+wide-stock sides 1.0–1.9 → 62–164px, count still guaranteed).
+Evidence: build passes, tsc 0 touched; Playwright built :3100 @390 —
+visible=4 on men/women/baby, slotAr=side aspect on every slide,
+tap1 flip equal height (164→162), tap2 QV; desktop hover flip intact;
+screenshot `/tmp/rail-guarantee-mobile.png`. Prod acceptance still
+needs owner backfill (report→backfill→re-report) + fresh iPhone
+screenshots; desktop ≥9 depends on prod side aspects ≤~0.45.
+
 ## Session — Studio rail side-sized slots (more items, same size) (2026-12-18)
 
 Owner: height now perfect; wants more items per screen (mobile 3–5,

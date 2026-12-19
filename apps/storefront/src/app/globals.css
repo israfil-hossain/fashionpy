@@ -243,9 +243,8 @@ button:disabled svg path {
      scales with the viewport so products stay readable on large screens
      and touchable on phones; fewer items fit per row as a result. */
   --garment-h: clamp(360px, 26vw, 440px);
-  /* Widest allowed slot width. Mobile caps this loosely (85vw) purely
-     as a guardrail against un-boxed landscape fallbacks; boxed garments
-     are unaffected and keep the full shared height. */
+  /* Widest allowed slot width. Mobile caps this at 31vw so at least
+     three slots always fit on screen; desktop/tablet are uncapped. */
   --slot-max-w: 100000px;
   --slide-h: calc(var(--garment-h) + 66px);
   --trim-ar-default: 0.4;
@@ -361,23 +360,16 @@ button:disabled svg path {
 }
 
 .studio-rail__slide {
-  /* One height for both faces, determined by the slot aspect under the
-     slot cap, so side and front views always render at the same height
-     (no size jump mid-turn). Desktop cap never bites: height = --garment-h.
-     --slot-ar is the resting side aspect for cutout products (front
-     renders full-size over neighbours when turned); without it the slot
-     reserves the wider face, as before. */
+  /* One height for both faces, determined by the resting side aspect
+     under the slot cap, so side and front views always render at the
+     same height (no size jump mid-turn). Desktop cap never bites:
+     height = --garment-h. --slot-ar is set by the client from the
+     measured side aspect; the CSS fallback is the side aspect pre-load. */
   --face-h: min(
     var(--garment-h),
     calc(
       (var(--slot-max-w) - 2px) /
-        var(
-          --slot-ar,
-          max(
-            var(--trim-ar, var(--trim-ar-default)),
-            var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
-          )
-        )
+        var(--slot-ar, var(--trim-ar, var(--trim-ar-default)))
     )
   );
   /* Reserve room for the resting view, so turning a garment to its front
@@ -387,13 +379,7 @@ button:disabled svg path {
   flex: 0 0 min(
     calc(
       var(--face-h) *
-        var(
-          --slot-ar,
-          max(
-            var(--trim-ar, var(--trim-ar-default)),
-            var(--trim-ar-front, var(--trim-ar, var(--trim-ar-default)))
-          )
-        ) + 2px
+        var(--slot-ar, var(--trim-ar, var(--trim-ar-default))) + 2px
     ),
     var(--slot-max-w)
   );
@@ -488,14 +474,16 @@ button:disabled svg path {
   filter: none;
 }
 
-/* A garment face. The trimmed photo fills it exactly. */
+/* A garment face. The trimmed photo fills it exactly. Overflow stays
+   visible so a turned front view (wider than its side-sized slot) paints
+   full-size over its neighbours; the trim frame still clips its photo. */
 .studio-rail__face {
   position: absolute;
   inset: 0;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  overflow: hidden;
+  overflow: visible;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -662,10 +650,10 @@ button:disabled svg path {
     --track-pad: 18px;
     --rail-sag: 18px;
     --garment-h: clamp(300px, 86vw, 350px);
-    /* Guardrail only: boxed garments (aspect ≤ ~0.9) render at the full
-       shared height like Borka; just un-boxed landscape fallbacks
-       (aspect ~2) stay capped instead of eating the whole screen. */
-    --slot-max-w: 85vw;
+    /* Hard cap: at least three slots on screen at any side aspect.
+       Typical garments keep the full shared height via --face-h; only
+       wide-side products scale down proportionally. */
+    --slot-max-w: 31vw;
     padding: 16px 0 12px;
   }
 
@@ -805,13 +793,6 @@ html[data-reveal-ready] .studio-reveal[data-revealed="true"] {
   .studio-rail__slide[data-expanded="true"] .studio-rail__garment {
     transform: none;
   }
-}
-
-/* Cutout products size their slot by the resting side view; the turned
-   front is wider and paints full-size over its neighbours (transparent
-   backdrop, turned slide on top) instead of being clipped to the slot. */
-.studio-rail__slide[data-cutout="true"] .studio-rail__face {
-  overflow: visible;
 }
 
 .studio-rail__slide[data-expanded="true"] {
