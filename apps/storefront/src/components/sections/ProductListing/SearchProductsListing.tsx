@@ -12,6 +12,7 @@ import { listCategoryTree } from "@/lib/data/categories"
 import type { SortOptions } from "@/types/product"
 
 import { ListingResultsBoundary } from "./ListingResultsBoundary"
+import { InfiniteProductListing } from "./InfiniteProductListing"
 import { ViewItemTracker } from "@/components/atoms/ViewItemTracker/ViewItemTracker"
 import { buildAnalyticsItem } from "@/lib/analytics/track"
 import { getProductPrice } from "@/lib/helpers/get-product-price"
@@ -123,21 +124,31 @@ const ListingResults = async ({
     attributes[key] = value.split(",").filter(Boolean)
   }
 
-  const { products, count } = await searchProducts({
+  const sortBy = (firstValue(params.sortBy) as SortOptions | undefined) || undefined
+
+  // Price sorts only reorder within a fetched page (see `searchProducts`), so
+  // they keep URL pagination; every other sort server-orders globally and can
+  // safely append pages client-side, always starting from page 1 here.
+  const isPriceSort = sortBy === "price_asc" || sortBy === "price_desc"
+
+  const page = isPriceSort
+    ? Math.max(Number(firstValue(params.page)) || 1, 1)
+    : 1
+
+  const { products, count, nextPage } = await searchProducts({
     query: firstValue(params.query) || undefined,
     countryCode: locale,
     category_id,
     collection_id,
     seller_id,
     attributes,
-    page: Math.max(Number(firstValue(params.page)) || 1, 1),
+    page,
     limit: PRODUCT_LIMIT,
-    sortBy: (firstValue(params.sortBy) as SortOptions | undefined) || undefined,
+    sortBy,
   })
 
   const pages = Math.ceil(count / PRODUCT_LIMIT) || 1
 
-  const page = Math.max(Number(firstValue(params.page)) || 1, 1)
   const searchQuery = firstValue(params.query) || undefined
   const listId = [
     category_id ? `category:${category_id}` : "",
@@ -178,13 +189,44 @@ const ListingResults = async ({
       ) : null}
       <div className="my-4 label-md" data-testid="product-listing-count">{`${count} listings`}</div>
       {products.length ? (
-        <ProductListingProductsView products={products} />
+        isPriceSort ? (
+          <>
+            <ProductListingProductsView products={products} />
+            <div className="mt-auto">
+              <ProductsPagination pages={pages} />
+            </div>
+          </>
+        ) : (
+          <InfiniteProductListing
+            key={JSON.stringify({
+              searchQuery,
+              locale,
+              category_id,
+              collection_id,
+              seller_id,
+              attributes,
+              sortBy,
+            })}
+            initialProducts={products}
+            count={count}
+            initialNextPage={nextPage}
+            limit={PRODUCT_LIMIT}
+            params={{
+              query: searchQuery,
+              countryCode: locale,
+              category_id,
+              collection_id,
+              seller_id,
+              attributes,
+              sortBy,
+            }}
+            analyticsListId={listId || "listing"}
+            analyticsListName={searchQuery ? "Search results" : "Product listing"}
+          />
+        )
       ) : (
         <ProductListingNoResultsView />
       )}
-      <div className="mt-auto">
-        <ProductsPagination pages={pages} />
-      </div>
     </>
   )
 }

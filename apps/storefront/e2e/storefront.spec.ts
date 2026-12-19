@@ -75,3 +75,53 @@ test('signup, logout and login show confirmation toasts', async ({ page }) => {
   await page.waitForURL(url => url.pathname.endsWith('/user'));
   await expect(page.getByText('Welcome back')).toBeVisible();
 });
+
+test('product listing appends more products on scroll without pagination', async ({
+  page,
+}) => {
+  const errors = collectPageErrors(page);
+  await page.goto(`/${REGION}/categories`);
+
+  const cards = page.getByTestId('product-card');
+  await expect(cards.first()).toBeVisible();
+
+  // Default sort scrolls infinitely instead of rendering numbered pagination
+  await expect(page.getByTestId('pagination')).toHaveCount(0);
+  await expect(page.getByTestId('product-listing-infinite')).toBeVisible();
+
+  const countText = await page
+    .getByTestId('product-listing-count')
+    .innerText();
+  const total = parseInt(countText, 10);
+
+  if (total > 12) {
+    const initialCount = await cards.count();
+    expect(initialCount).toBeGreaterThan(0);
+    expect(initialCount).toBeLessThanOrEqual(12);
+
+    await page.evaluate(() =>
+      window.scrollTo(0, document.body.scrollHeight)
+    );
+    await expect
+      .poll(async () => cards.count(), { timeout: 15_000 })
+      .toBeGreaterThan(initialCount);
+  }
+
+  expect(fatalErrors(errors)).toEqual([]);
+});
+
+test('price-sorted product listing keeps numbered pagination', async ({
+  page,
+}) => {
+  await page.goto(`/${REGION}/categories?sortBy=price_asc`);
+
+  await expect(page.getByTestId('product-card').first()).toBeVisible();
+  await expect(page.getByTestId('product-listing-infinite')).toHaveCount(0);
+
+  const countText = await page
+    .getByTestId('product-listing-count')
+    .innerText();
+  if (parseInt(countText, 10) > 12) {
+    await expect(page.getByTestId('pagination')).toBeVisible();
+  }
+});
