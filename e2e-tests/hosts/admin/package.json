@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node init && vite"
+    "dev": "vite"
   },
   "dependencies": {
     "@mercurjs/admin": "*",

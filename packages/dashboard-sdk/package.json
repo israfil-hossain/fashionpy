@@ -29,8 +29,8 @@
     "dist"
   ],
   "scripts": {
-    "dev": "node init && tsup --watch",
-    "build": "node init && tsup",
+    "dev": "tsup --watch",
+    "build": "tsup",
     "test:types": "tsc -p src/__tests__/types",
     "lint": "oxlint --max-warnings 0"
   },
